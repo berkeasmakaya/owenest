@@ -10,14 +10,14 @@
   --line: #e1e4e9;
   --ink: #0c111c;
   --ink-2: #4b5466;
-  --ink-3: #687082;
+  --ink-3: #5f6778;
   --brand: #3550dc;
   --brand-hover: #2a43c2;
   --brand-ink: #ffffff;
   --brand-soft: #ebeefd;
-  --pos: #08875d;
+  --pos: #067a54;
   --pos-soft: #e3f5ec;
-  --neg: #d13438;
+  --neg: #bf2a2f;
   --neg-soft: #fce9e9;
   --warn: #a35400;
   --warn-soft: #fff1dc;
@@ -106,6 +106,7 @@
     text-size-adjust: 100%;
   }
   body {
+    color: var(--ink);
     font-family: var(--font-sans);
     font-feature-settings: "tnum" 0;
     line-height: 1.5;
@@ -149,5 +150,21 @@
   transition: transform 120ms var(--ease-out-expo);
   &:active:not(:disabled) {
     transform: scale(0.98);
+  }
+}
+
+/* Avatar hue comes from --h set inline per person. */
+.avatar {
+  background: oklch(0.9 0.05 var(--h, 228));
+  color: oklch(0.38 0.1 var(--h, 228));
+}
+:root[data-theme="dark"] .avatar {
+  background: oklch(0.34 0.06 var(--h, 228));
+  color: oklch(0.9 0.05 var(--h, 228));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .avatar {
+    background: oklch(0.34 0.06 var(--h, 228));
+    color: oklch(0.9 0.05 var(--h, 228));
   }
 }

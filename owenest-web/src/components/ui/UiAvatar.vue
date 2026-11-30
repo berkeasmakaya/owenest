@@ -21,19 +21,3 @@ const sizes = { sm: 'size-7 text-[10px] tracking-tight', md: 'size-9 text-xs', l
   >{{ initials(name) }}</span>
 </template>
 
-<style scoped>
-.avatar {
-  background: oklch(0.9 0.05 var(--h));
-  color: oklch(0.38 0.1 var(--h));
-}
-:global(:root[data-theme='dark']) .avatar {
-  background: oklch(0.34 0.06 var(--h));
-  color: oklch(0.9 0.05 var(--h));
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme='light'])) .avatar {
-    background: oklch(0.34 0.06 var(--h));
-    color: oklch(0.9 0.05 var(--h));
-  }
-}
-</style>
