@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: Phase 0 done (2026-11-30). Next: Phase 1, split engine.
+Status: Phase 0-1 done (2026-11-30). Next: Phase 2, design system.
 
 ## Goals
 

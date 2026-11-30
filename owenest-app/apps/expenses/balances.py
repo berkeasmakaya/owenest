@@ -1,74 +1,98 @@
 from collections import defaultdict
-from decimal import ROUND_DOWN, Decimal
 
+from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Sum
 
+from apps.accounts.models import User
 from apps.accounts.serializers import MemberSerializer
 
-from .models import Expense, ExpenseShare, Settlement
+from .allocation import simplify_debts
+from .models import ExpensePayer, ExpenseShare, Settlement
+from .money import from_minor
 
-CENT = Decimal("0.01")
-
-
-def split_equally(total, user_ids):
-    """Equal split; leftover cents go first."""
-    count = len(user_ids)
-    base = (total / count).quantize(CENT, rounding=ROUND_DOWN)
-    leftover = int((total - base * count) / CENT)
-    return {uid: base + (CENT if i < leftover else 0) for i, uid in enumerate(user_ids)}
+CACHE_TTL = 60 * 60
 
 
-def net_balances(nest):
-    """Positive: owed to user. Negative: user owes."""
-    net = defaultdict(Decimal)
-    for row in Expense.objects.filter(nest=nest).values("paid_by").annotate(s=Sum("amount")):
-        net[row["paid_by"]] += row["s"]
-    for row in ExpenseShare.objects.filter(expense__nest=nest).values("user").annotate(s=Sum("amount")):
-        net[row["user"]] -= row["s"]
-    for row in Settlement.objects.filter(nest=nest).values("from_user", "to_user", "amount"):
-        net[row["from_user"]] += row["amount"]
-        net[row["to_user"]] -= row["amount"]
-    return net
+def _key(nest_id):
+    return f"nest:{nest_id}:totals"
 
 
-def simplify_debts(net):
-    """Greedy matching keeps transfer count low."""
-    debtors = sorted(((-v, u) for u, v in net.items() if v < 0), reverse=True)
-    creditors = sorted(((v, u) for u, v in net.items() if v > 0), reverse=True)
-    transfers = []
-    i = j = 0
-    while i < len(debtors) and j < len(creditors):
-        owe, debtor = debtors[i]
-        due, creditor = creditors[j]
-        pay = min(owe, due)
-        transfers.append({"from": debtor, "to": creditor, "amount": pay})
-        debtors[i] = (owe - pay, debtor)
-        creditors[j] = (due - pay, creditor)
-        if debtors[i][0] == 0:
-            i += 1
-        if creditors[j][0] == 0:
-            j += 1
-    return transfers
+def _sum_by(qs, field):
+    return qs.values_list(field).annotate(total=Sum("amount_minor")).order_by()
 
 
-def money(value):
-    return str(Decimal(value).quantize(CENT))
+def compute_totals(nest_id):
+    """{user: {paid, share, sent, received}} in minor units."""
+    totals = defaultdict(lambda: {"paid": 0, "share": 0, "sent": 0, "received": 0})
+    for uid, total in _sum_by(ExpensePayer.objects.filter(expense__nest_id=nest_id), "user"):
+        totals[uid]["paid"] = total
+    for uid, total in _sum_by(ExpenseShare.objects.filter(expense__nest_id=nest_id), "user"):
+        totals[uid]["share"] = total
+    settlements = Settlement.objects.filter(nest_id=nest_id)
+    for uid, total in _sum_by(settlements, "from_user"):
+        totals[uid]["sent"] = total
+    for uid, total in _sum_by(settlements, "to_user"):
+        totals[uid]["received"] = total
+    return dict(totals)
+
+
+def get_totals(nest_id):
+    return cache.get_or_set(_key(nest_id), lambda: compute_totals(nest_id), CACHE_TTL)
+
+
+def invalidate(nest_id):
+    # Now, and again after commit to drop reads that raced the write.
+    cache.delete(_key(nest_id))
+    transaction.on_commit(lambda: cache.delete(_key(nest_id)))
+
+
+def net_of(t):
+    return t["paid"] - t["share"] + t["sent"] - t["received"]
+
+
+def get_net(nest_id):
+    return {uid: net_of(t) for uid, t in get_totals(nest_id).items()}
+
+
+def user_nets(user, nest_ids):
+    """Net per nest for one user, in four grouped queries."""
+    nets = dict.fromkeys(nest_ids, 0)
+
+    def add(qs, nest_field, sign):
+        for nest_id, total in _sum_by(qs, nest_field):
+            nets[nest_id] += sign * total
+
+    add(ExpensePayer.objects.filter(user=user, expense__nest_id__in=nest_ids), "expense__nest_id", 1)
+    add(ExpenseShare.objects.filter(user=user, expense__nest_id__in=nest_ids), "expense__nest_id", -1)
+    add(Settlement.objects.filter(from_user=user, nest_id__in=nest_ids), "nest_id", 1)
+    add(Settlement.objects.filter(to_user=user, nest_id__in=nest_ids), "nest_id", -1)
+    return nets
 
 
 def nest_balances(nest):
-    from apps.accounts.models import User
-
+    totals = get_totals(nest.pk)
     members = list(nest.members.all())
-    net = net_balances(nest)
-    # Former members can still be owed or owe money.
-    known = {u.id for u in members}
-    former = User.objects.filter(pk__in=[uid for uid, v in net.items() if v and uid not in known])
-    users = {u.id: MemberSerializer(u).data for u in [*members, *former]}
+    member_ids = {u.pk for u in members}
+    former = [u for u in User.objects.filter(pk__in=set(totals) - member_ids) if net_of(totals[u.pk])]
+    people = {u.pk: MemberSerializer(u).data for u in [*members, *former]}
+    empty = {"paid": 0, "share": 0, "sent": 0, "received": 0}
+
+    def row(user, is_member):
+        t = totals.get(user.pk, empty)
+        return {
+            "user": people[user.pk],
+            "is_member": is_member,
+            "paid": from_minor(t["paid"]),
+            "share": from_minor(t["share"]),
+            "net": from_minor(net_of(t)),
+        }
+
+    net = {uid: net_of(t) for uid, t in totals.items()}
     return {
         "currency": nest.currency,
-        "members": [{"user": users[u.id], "net": money(net.get(u.id, 0))} for u in members],
+        "members": [row(u, True) for u in members] + [row(u, False) for u in former],
         "transfers": [
-            {"from": users.get(t["from"]), "to": users.get(t["to"]), "amount": money(t["amount"])}
-            for t in simplify_debts(net)
+            {"from": people[a], "to": people[b], "amount": from_minor(amount)} for a, b, amount in simplify_debts(net)
         ],
     }

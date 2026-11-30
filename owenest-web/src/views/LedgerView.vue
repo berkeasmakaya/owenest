@@ -5,6 +5,7 @@ import { api, errorText, formatMoney } from '../api'
 const month = ref(new Date().toISOString().slice(0, 7))
 const items = ref([])
 const summary = ref({ income: '0', expense: '0', net: '0' })
+const empty = { income: '0', expense: '0', net: '0' }
 const form = ref({ kind: 'expense', amount: '', category: '', note: '' })
 const error = ref('')
 
@@ -12,7 +13,7 @@ async function load() {
   const q = `?month=${month.value}`
   ;[items.value, summary.value] = await Promise.all([
     api(`/ledger/transactions/${q}`).then((page) => page.results),
-    api(`/ledger/transactions/summary/${q}`),
+    api(`/ledger/transactions/summary/${q}`).then((rows) => rows.find((r) => r.currency === 'TRY') ?? empty),
   ])
 }
 

@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.nests",
     "apps.expenses",
     "apps.ledger",
+    "apps.activity",
 ]
 
 MIDDLEWARE = [
@@ -145,6 +146,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "OweNest API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {"SplitMethodEnum": "apps.expenses.models.Expense.Method"},
 }
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 1_000_000

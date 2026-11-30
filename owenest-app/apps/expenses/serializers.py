@@ -1,124 +1,142 @@
 from decimal import Decimal
 
-from django.db import transaction
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.accounts.models import User
 from apps.accounts.serializers import MemberSerializer
 
-from .balances import split_equally
-from .models import Expense, ExpenseShare, Settlement
+from .models import Expense, Settlement
+from .money import from_minor
 
 
-class ShareSerializer(serializers.ModelSerializer):
-    user = MemberSerializer(read_only=True)
-
-    class Meta:
-        model = ExpenseShare
-        fields = ["user", "amount"]
+def money_field(**kwargs):
+    return serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), **kwargs)
 
 
-class ShareInputSerializer(serializers.Serializer):
+@extend_schema_field(OpenApiTypes.STR)
+class MinorAmountField(serializers.Field):
+    def to_representation(self, value):
+        return from_minor(value)
+
+
+# --- input ---
+
+
+class PayerInput(serializers.Serializer):
     user = serializers.IntegerField()
-    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"))
+    amount = money_field(required=False)
+
+
+class EntryInput(serializers.Serializer):
+    user = serializers.IntegerField()
+    value = serializers.DecimalField(max_digits=14, decimal_places=4, min_value=Decimal("0"))
+
+
+class ItemInput(serializers.Serializer):
+    name = serializers.CharField(max_length=120)
+    amount = money_field()
+    participants = serializers.ListField(child=serializers.IntegerField(), min_length=1, max_length=100)
+
+
+class SplitInput(serializers.Serializer):
+    method = serializers.ChoiceField(choices=Expense.Method.choices)
+    participants = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=100)
+    entries = EntryInput(many=True, required=False, max_length=100)
+    items = ItemInput(many=True, required=False, max_length=200)
+
+    def validate(self, attrs):
+        required = {"equal": "participants", "itemized": "items"}.get(attrs["method"], "entries")
+        if not attrs.get(required):
+            raise serializers.ValidationError({required: ["Bu bölüştürme yöntemi için gerekli."]})
+        return attrs
+
+
+class ExpenseInput(serializers.Serializer):
+    title = serializers.CharField(max_length=120)
+    category = serializers.ChoiceField(choices=Expense.Category.choices, default=Expense.Category.OTHER)
+    date = serializers.DateField(required=False)
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    amount = money_field(required=False)
+    payers = PayerInput(many=True, min_length=1, max_length=50)
+    split = SplitInput()
+    version = serializers.IntegerField(required=False, min_value=1)
+
+    def validate(self, attrs):
+        if attrs["split"]["method"] != Expense.Method.ITEMIZED and "amount" not in attrs:
+            raise serializers.ValidationError({"amount": ["Tutar gerekli."]})
+        return attrs
+
+
+class SettlementInput(serializers.Serializer):
+    from_user = serializers.IntegerField()
+    to_user = serializers.IntegerField()
+    amount = money_field()
+    date = serializers.DateField(required=False)
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+
+
+# --- output ---
+
+
+class PartSerializer(serializers.Serializer):
+    user = MemberSerializer()
+    amount = MinorAmountField(source="amount_minor")
+
+
+class ShareSerializer(PartSerializer):
+    value = serializers.DecimalField(source="input_value", max_digits=14, decimal_places=4, allow_null=True)
+
+
+class ItemSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    amount = MinorAmountField(source="amount_minor")
+    participants = serializers.SerializerMethodField()
+
+    def get_participants(self, item) -> list[int]:
+        return [u.pk for u in item.participants.all()]
 
 
 class ExpenseSerializer(serializers.ModelSerializer):
-    paid_by = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
-    shares = ShareSerializer(many=True, read_only=True)
-    # Equal split or explicit amounts.
-    split_between = serializers.ListField(child=serializers.IntegerField(), write_only=True, required=False)
-    custom_shares = ShareInputSerializer(many=True, write_only=True, required=False)
+    amount = MinorAmountField(source="amount_minor")
+    payers = PartSerializer(many=True)
+    shares = ShareSerializer(many=True)
+    items = ItemSerializer(many=True)
+    created_by = MemberSerializer()
+    can_edit = serializers.SerializerMethodField()
 
     class Meta:
         model = Expense
         fields = [
             "id",
             "title",
-            "amount",
             "category",
-            "paid_by",
+            "amount",
+            "split_method",
             "date",
             "note",
+            "payers",
             "shares",
-            "split_between",
-            "custom_shares",
+            "items",
+            "created_by",
+            "can_edit",
+            "version",
             "created_at",
+            "updated_at",
         ]
-        read_only_fields = ["id", "created_at"]
 
-    def validate_amount(self, value):
-        if value <= 0:
-            raise serializers.ValidationError("Tutar sıfırdan büyük olmalı.")
-        return value
-
-    def validate(self, attrs):
-        nest = self.context["nest"]
-        member_ids = set(nest.members.values_list("id", flat=True))
-        paid_by = attrs.get("paid_by") or self.instance.paid_by
-        if paid_by.id not in member_ids:
-            raise serializers.ValidationError({"paid_by": "Ödeyen kişi bu grubun üyesi değil."})
-
-        custom = attrs.pop("custom_shares", None)
-        between = attrs.pop("split_between", None)
-        if self.instance and not (custom or between or "amount" in attrs):
-            attrs["_shares"] = None  # partial edit: keep existing shares
-            return attrs
-        attrs.setdefault("amount", getattr(self.instance, "amount", None))
-        between = between or sorted(member_ids)
-        if custom:
-            shares = {s["user"]: s["amount"] for s in custom}
-            if sum(shares.values()) != attrs["amount"]:
-                raise serializers.ValidationError({"custom_shares": "Paylar toplamı tutara eşit olmalı."})
-        else:
-            shares = split_equally(attrs["amount"], list(dict.fromkeys(between)))
-        if not set(shares) <= member_ids:
-            raise serializers.ValidationError("Paylaşımdaki herkes grubun üyesi olmalı.")
-        attrs["_shares"] = shares
-        return attrs
-
-    @transaction.atomic
-    def create(self, validated_data):
-        shares = validated_data.pop("_shares")
-        expense = Expense.objects.create(**validated_data)
-        ExpenseShare.objects.bulk_create(
-            ExpenseShare(expense=expense, user_id=uid, amount=amt) for uid, amt in shares.items()
-        )
-        return expense
-
-    @transaction.atomic
-    def update(self, instance, validated_data):
-        shares = validated_data.pop("_shares")
-        instance = super().update(instance, validated_data)
-        if shares is None:
-            return instance
-        instance.shares.all().delete()
-        ExpenseShare.objects.bulk_create(
-            ExpenseShare(expense=instance, user_id=uid, amount=amt) for uid, amt in shares.items()
-        )
-        return instance
+    def get_can_edit(self, expense) -> bool:
+        ctx = self.context
+        return ctx.get("is_owner", False) or expense.created_by_id == ctx["request"].user.pk
 
 
 class SettlementSerializer(serializers.ModelSerializer):
-    from_user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
-    to_user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+    amount = MinorAmountField(source="amount_minor")
+    from_user = MemberSerializer()
+    to_user = MemberSerializer()
+    created_by = MemberSerializer()
 
     class Meta:
         model = Settlement
-        fields = ["id", "from_user", "to_user", "amount", "date", "note", "created_at"]
-        read_only_fields = ["id", "created_at"]
-
-    def validate_amount(self, value):
-        if value <= 0:
-            raise serializers.ValidationError("Tutar sıfırdan büyük olmalı.")
-        return value
-
-    def validate(self, attrs):
-        member_ids = set(self.context["nest"].members.values_list("id", flat=True))
-        if {attrs["from_user"].id, attrs["to_user"].id} - member_ids:
-            raise serializers.ValidationError("İki taraf da grubun üyesi olmalı.")
-        if attrs["from_user"] == attrs["to_user"]:
-            raise serializers.ValidationError("Kişi kendine ödeme yapamaz.")
-        if self.context["request"].user not in (attrs["from_user"], attrs["to_user"]):
-            raise serializers.ValidationError("Ödemeyi sadece ödeyen ya da alan kişi kaydedebilir.")
-        return attrs
+        fields = ["id", "from_user", "to_user", "amount", "date", "note", "created_by", "created_at"]

@@ -6,7 +6,9 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from apps.expenses.balances import money
+from apps.expenses.money import from_minor, to_minor
+from apps.expenses.serializers import MinorAmountField, money_field
+from apps.nests.serializers import CURRENCIES
 
 from .models import Transaction
 
@@ -14,10 +16,29 @@ MONTH_RE = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 
 
 class TransactionSerializer(serializers.ModelSerializer):
+    amount = money_field(write_only=True)
+    currency = serializers.ChoiceField(choices=CURRENCIES, default="TRY")
+
     class Meta:
         model = Transaction
-        fields = ["id", "kind", "amount", "category", "date", "note", "created_at"]
+        fields = ["id", "kind", "amount", "currency", "category", "date", "note", "created_at"]
         read_only_fields = ["id", "created_at"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["amount"] = MinorAmountField().to_representation(instance.amount_minor)
+        return data
+
+    def _with_minor(self, validated):
+        if "amount" in validated:
+            validated["amount_minor"] = to_minor(validated.pop("amount"))
+        return validated
+
+    def create(self, validated_data):
+        return super().create(self._with_minor(validated_data))
+
+    def update(self, instance, validated_data):
+        return super().update(instance, self._with_minor(validated_data))
 
 
 class TransactionViewSet(viewsets.ModelViewSet):
@@ -39,7 +60,18 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
     @action(detail=False)
     def summary(self, request):
-        totals = dict(self.get_queryset().values_list("kind").annotate(s=Sum("amount")))
-        income = totals.get("income") or 0
-        expense = totals.get("expense") or 0
-        return Response({"income": money(income), "expense": money(expense), "net": money(income - expense)})
+        rows = self.get_queryset().values_list("currency", "kind").annotate(total=Sum("amount_minor")).order_by()
+        totals = {}
+        for currency, kind, total in rows:
+            totals.setdefault(currency, {"income": 0, "expense": 0})[kind] = total
+        return Response(
+            [
+                {
+                    "currency": currency,
+                    "income": from_minor(t["income"]),
+                    "expense": from_minor(t["expense"]),
+                    "net": from_minor(t["income"] - t["expense"]),
+                }
+                for currency, t in sorted(totals.items())
+            ]
+        )

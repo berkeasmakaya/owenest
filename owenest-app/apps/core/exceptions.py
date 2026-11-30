@@ -2,6 +2,12 @@ from rest_framework import exceptions
 from rest_framework.views import exception_handler
 
 
+class Conflict(exceptions.APIException):
+    status_code = 409
+    default_code = "conflict"
+    default_detail = "Bu kayıt sen düzenlerken değişti. Sayfayı yenileyip tekrar dene."
+
+
 def _first_message(detail):
     if isinstance(detail, dict):
         detail = next(iter(detail.values()), "")

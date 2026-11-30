@@ -9,6 +9,7 @@ api_v1 = [
     path("auth/", include("apps.accounts.urls")),
     path("nests/", include("apps.nests.urls")),
     path("", include("apps.expenses.urls")),
+    path("", include("apps.activity.urls")),
     path("ledger/", include("apps.ledger.urls")),
 ]
 

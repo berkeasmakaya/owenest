@@ -55,7 +55,11 @@ class NestPermissionTests(TestCase):
 
     def test_currency_locked_after_first_expense(self):
         client = client_for(self.owner)
-        client.post(
-            f"{self.url}expenses/", {"title": "Kira", "amount": "100.00", "paid_by": self.owner.id}, format="json"
-        )
+        expense = {
+            "title": "Kira",
+            "amount": "100.00",
+            "payers": [{"user": self.owner.id}],
+            "split": {"method": "equal", "participants": [self.owner.id, self.member.id]},
+        }
+        self.assertEqual(client.post(f"{self.url}expenses/", expense, format="json").status_code, 201)
         self.assertEqual(client.patch(self.url, {"currency": "EUR"}, format="json").status_code, 400)

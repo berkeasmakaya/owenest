@@ -24,7 +24,6 @@ const emptyForm = () => ({
 const form = ref(emptyForm())
 
 const myNet = computed(() => balances.value?.members.find((m) => m.user.id === auth.user.id)?.net ?? '0')
-const memberName = (id) => nest.value?.members.find((m) => m.id === id)?.label ?? '?'
 
 async function load() {
   const base = `/nests/${props.id}`
@@ -38,7 +37,11 @@ async function load() {
 async function addExpense() {
   error.value = ''
   try {
-    await api(`/nests/${props.id}/expenses/`, { method: 'POST', body: form.value })
+    const { title, amount, category, paid_by, split_between } = form.value
+    await api(`/nests/${props.id}/expenses/`, {
+      method: 'POST',
+      body: { title, amount, category, payers: [{ user: paid_by }], split: { method: 'equal', participants: split_between } },
+    })
     showForm.value = false
     await load()
     form.value = emptyForm()
@@ -139,7 +142,7 @@ onMounted(load)
         <div class="flex-1">
           <p class="font-medium">{{ e.title }}</p>
           <p class="text-xs text-slate-500">
-            {{ categories[e.category] }} · {{ memberName(e.paid_by) }} ödedi · {{ e.date }}
+            {{ categories[e.category] }} · {{ e.payers.map((p) => p.user.label).join(', ') }} ödedi · {{ e.date }}
           </p>
         </div>
         <p class="font-semibold">{{ formatMoney(e.amount, nest.currency) }}</p>
