@@ -5,7 +5,7 @@ from django.db import models
 
 
 def new_invite_code():
-    return secrets.token_urlsafe(6)
+    return secrets.token_urlsafe(9)
 
 
 class Nest(models.Model):
@@ -24,17 +24,22 @@ class Nest(models.Model):
     is_archived = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
-        ordering = ["is_archived", "-created_at"]
-
     def __str__(self):
         return self.name
 
 
 class Membership(models.Model):
-    nest = models.ForeignKey(Nest, on_delete=models.CASCADE)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    class Role(models.TextChoices):
+        OWNER = "owner", "Sahip"
+        MEMBER = "member", "Üye"
+
+    nest = models.ForeignKey(Nest, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.MEMBER)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["nest", "user"], name="unique_nest_member")]
+
+    def __str__(self):
+        return f"{self.user_id} in {self.nest_id} ({self.role})"

@@ -3,7 +3,7 @@ from decimal import ROUND_DOWN, Decimal
 
 from django.db.models import Sum
 
-from apps.accounts.serializers import PublicUserSerializer
+from apps.accounts.serializers import MemberSerializer
 
 from .models import Expense, ExpenseShare, Settlement
 
@@ -56,9 +56,14 @@ def money(value):
 
 
 def nest_balances(nest):
+    from apps.accounts.models import User
+
     members = list(nest.members.all())
     net = net_balances(nest)
-    users = {u.id: PublicUserSerializer(u).data for u in members}
+    # Former members can still be owed or owe money.
+    known = {u.id for u in members}
+    former = User.objects.filter(pk__in=[uid for uid, v in net.items() if v and uid not in known])
+    users = {u.id: MemberSerializer(u).data for u in [*members, *former]}
     return {
         "currency": nest.currency,
         "members": [{"user": users[u.id], "net": money(net.get(u.id, 0))} for u in members],

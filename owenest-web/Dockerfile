@@ -5,5 +5,5 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY --from=build /web/dist /usr/share/nginx/html

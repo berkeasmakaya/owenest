@@ -11,7 +11,7 @@ const error = ref('')
 async function load() {
   const q = `?month=${month.value}`
   ;[items.value, summary.value] = await Promise.all([
-    api(`/ledger/transactions/${q}`),
+    api(`/ledger/transactions/${q}`).then((page) => page.results),
     api(`/ledger/transactions/summary/${q}`),
   ])
 }
@@ -67,7 +67,9 @@ onMounted(load)
           class="btn"
           :class="form.kind === k.v ? 'bg-brand-700 text-white' : 'bg-slate-100'"
           @click="form.kind = k.v"
-        >{{ k.t }}</button>
+        >
+          {{ k.t }}
+        </button>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <input v-model="form.amount" class="input" inputmode="decimal" placeholder="Tutar" required />

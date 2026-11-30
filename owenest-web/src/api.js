@@ -4,14 +4,15 @@ function csrfToken() {
 
 export class ApiError extends Error {
   constructor(status, data) {
-    super(typeof data?.detail === 'string' ? data.detail : 'İstek başarısız oldu')
+    super(data?.error?.message || 'İstek başarısız oldu')
     this.status = status
-    this.data = data
+    this.code = data?.error?.code
+    this.fields = data?.error?.fields ?? {}
   }
 }
 
 export async function api(path, { method = 'GET', body } = {}) {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`/api/v1${path}`, {
     method,
     credentials: 'same-origin',
     headers: {
@@ -31,6 +32,6 @@ export function formatMoney(value, currency = 'TRY') {
 }
 
 export function errorText(err) {
-  if (!(err instanceof ApiError) || !err.data) return err.message
-  return Object.values(err.data).flat().join(' ')
+  if (err?.status === 429) return 'Çok fazla deneme yaptın, biraz bekleyip tekrar dene.'
+  return err?.message || 'Bir şeyler ters gitti.'
 }

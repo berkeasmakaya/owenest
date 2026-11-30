@@ -1,11 +1,16 @@
+import re
+
 from django.db.models import Sum
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.expenses.balances import money
 
 from .models import Transaction
+
+MONTH_RE = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 
 
 class TransactionSerializer(serializers.ModelSerializer):
@@ -17,13 +22,16 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 class TransactionViewSet(viewsets.ModelViewSet):
     serializer_class = TransactionSerializer
+    lookup_value_converter = "int"
 
     def get_queryset(self):
         qs = Transaction.objects.filter(owner=self.request.user)
-        month = self.request.query_params.get("month")  # format: 2026-11
+        month = self.request.query_params.get("month", "")
         if month:
-            year, mon = month.split("-")
-            qs = qs.filter(date__year=year, date__month=mon)
+            match = MONTH_RE.fullmatch(month)
+            if not match:
+                raise ValidationError({"month": ["Ay YYYY-AA biçiminde olmalı."]})
+            qs = qs.filter(date__year=int(match[1]), date__month=int(match[2]))
         return qs
 
     def perform_create(self, serializer):

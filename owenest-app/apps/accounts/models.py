@@ -1,22 +1,27 @@
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 
-iban_validator = RegexValidator(
-    regex=r"^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$",
-    message="IBAN must be letters and digits without spaces, e.g. TR...",
-)
+from .validators import normalize_iban, validate_iban
 
 
 class User(AbstractUser):
+    email = models.EmailField(max_length=254)
     display_name = models.CharField(max_length=60, blank=True)
-    iban = models.CharField(max_length=34, blank=True, validators=[iban_validator])
+    iban = models.CharField(max_length=34, blank=True, validators=[validate_iban])
     iban_holder = models.CharField(max_length=80, blank=True)
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(Lower("username"), name="unique_username_ci"),
+            models.UniqueConstraint(Lower("email"), name="unique_email_ci", condition=~models.Q(email="")),
+        ]
 
     @property
     def label(self):
         return self.display_name or self.username
 
     def save(self, *args, **kwargs):
-        self.iban = self.iban.replace(" ", "").upper()
+        self.iban = normalize_iban(self.iban)
+        self.email = self.email.strip().lower()
         super().save(*args, **kwargs)

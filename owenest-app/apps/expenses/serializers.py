@@ -4,14 +4,14 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import User
-from apps.accounts.serializers import PublicUserSerializer
+from apps.accounts.serializers import MemberSerializer
 
 from .balances import split_equally
 from .models import Expense, ExpenseShare, Settlement
 
 
 class ShareSerializer(serializers.ModelSerializer):
-    user = PublicUserSerializer(read_only=True)
+    user = MemberSerializer(read_only=True)
 
     class Meta:
         model = ExpenseShare
@@ -33,10 +33,24 @@ class ExpenseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Expense
         fields = [
-            "id", "title", "amount", "category", "paid_by", "date", "note",
-            "shares", "split_between", "custom_shares", "created_at",
+            "id",
+            "title",
+            "amount",
+            "category",
+            "paid_by",
+            "date",
+            "note",
+            "shares",
+            "split_between",
+            "custom_shares",
+            "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Tutar sıfırdan büyük olmalı.")
+        return value
 
     def validate(self, attrs):
         nest = self.context["nest"]
@@ -94,10 +108,17 @@ class SettlementSerializer(serializers.ModelSerializer):
         fields = ["id", "from_user", "to_user", "amount", "date", "note", "created_at"]
         read_only_fields = ["id", "created_at"]
 
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Tutar sıfırdan büyük olmalı.")
+        return value
+
     def validate(self, attrs):
         member_ids = set(self.context["nest"].members.values_list("id", flat=True))
         if {attrs["from_user"].id, attrs["to_user"].id} - member_ids:
             raise serializers.ValidationError("İki taraf da grubun üyesi olmalı.")
         if attrs["from_user"] == attrs["to_user"]:
             raise serializers.ValidationError("Kişi kendine ödeme yapamaz.")
+        if self.context["request"].user not in (attrs["from_user"], attrs["to_user"]):
+            raise serializers.ValidationError("Ödemeyi sadece ödeyen ya da alan kişi kaydedebilir.")
         return attrs

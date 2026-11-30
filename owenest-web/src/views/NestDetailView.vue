@@ -31,7 +31,7 @@ async function load() {
   ;[nest.value, balances.value, expenses.value] = await Promise.all([
     api(`${base}/`),
     api(`${base}/balances/`),
-    api(`${base}/expenses/`),
+    api(`${base}/expenses/`).then((page) => page.results),
   ])
 }
 

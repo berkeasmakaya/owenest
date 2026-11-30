@@ -44,6 +44,9 @@ class ExpenseShare(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["expense", "user"], name="unique_expense_share")]
 
+    def __str__(self):
+        return f"{self.user_id}: {self.amount}"
+
 
 class Settlement(models.Model):
     """Payment between members."""
@@ -59,3 +62,6 @@ class Settlement(models.Model):
 
     class Meta:
         ordering = ["-date", "-created_at"]
+
+    def __str__(self):
+        return f"{self.from_user_id} -> {self.to_user_id}: {self.amount}"

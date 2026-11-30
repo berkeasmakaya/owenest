@@ -55,7 +55,9 @@ onMounted(load)
           class="btn"
           :class="form.kind === k.v ? 'bg-brand-700 text-white' : 'bg-slate-100'"
           @click="form.kind = k.v"
-        >{{ k.t }}</button>
+        >
+          {{ k.t }}
+        </button>
       </div>
       <button class="btn-primary w-full">Oluştur</button>
     </form>

@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: draft, awaiting owner decisions (see "Open decisions").
+Status: decisions confirmed 2026-11-30. Phase 0 in progress.
 
 ## Goals
 
@@ -124,10 +124,12 @@ Each phase ships working, tested software and ends with a short review.
 | 6 | Production | prod compose, TLS, nginx hardening, backups, CI/CD, staging, security review |
 | 7 | Polish | accessibility and performance audits, offline mode, final UX pass |
 
-## Open decisions
+## Decisions (2026-11-30)
 
-1. Audience: closed circle (self-hosted, invite only) or public sign-up?
-2. Currency: one currency per nest, or TRY only?
-3. Edit rights: creator + nest owner, or every member?
-4. Hosting: which VPS provider and domain?
-5. Email: needed for password reset; which provider (or skip until public)?
+| Topic | Decision | Consequence |
+|---|---|---|
+| Audience | Public sign-up, mostly used by a close circle | Abuse controls from Phase 0: rate limits, throttled sign-up and join |
+| Currency | One currency per nest | Balances never mix currencies; ledger totals grouped by currency |
+| Edit rights | Expense creator and nest owner | Membership has a role; checks live in one permissions module |
+| Hosting | Cheap VPS | Single-host Docker Compose, Phase 6 targets it |
+| Email | Later | Password reset and verification deferred; design keeps a slot for it |
