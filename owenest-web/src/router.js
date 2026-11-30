@@ -6,6 +6,7 @@ const routes = [
   { path: '/register', component: () => import('./views/RegisterView.vue'), meta: { guest: true, title: 'Kayıt ol' } },
   { path: '/', component: () => import('./views/NestsView.vue'), meta: { title: 'Gruplar' } },
   { path: '/nests/:id(\\d+)', component: () => import('./views/NestDetailView.vue'), props: true },
+  { path: '/join/:code', component: () => import('./views/JoinView.vue'), props: true, meta: { title: 'Gruba katıl' } },
   { path: '/ledger', component: () => import('./views/LedgerView.vue'), meta: { title: 'Cüzdan' } },
   { path: '/profile', component: () => import('./views/ProfileView.vue'), meta: { title: 'Profil' } },
   { path: '/:rest(.*)*', component: () => import('./views/NotFoundView.vue'), meta: { title: 'Bulunamadı' } },

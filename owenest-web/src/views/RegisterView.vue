@@ -1,13 +1,16 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
+import { safeNext } from '../lib/api'
 import AuthLayout from '../components/AuthLayout.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiInput from '../components/ui/UiInput.vue'
 
 const auth = useAuth()
+const route = useRoute()
 const router = useRouter()
+const next = safeNext(route.query.next)
 const form = reactive({ username: '', display_name: '', email: '', password: '' })
 const errors = ref({})
 const general = ref('')
@@ -19,7 +22,7 @@ async function submit() {
   busy.value = true
   try {
     await auth.register({ ...form, username: form.username.trim(), email: form.email.trim() })
-    router.replace('/profile')
+    router.replace(next ?? '/profile')
   } catch (err) {
     errors.value = Object.fromEntries(Object.entries(err.fields ?? {}).map(([k, v]) => [k, [v].flat()[0]]))
     general.value = errors.value.non_field_errors || (Object.keys(errors.value).length ? '' : err.message)
@@ -30,7 +33,10 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="Hesap oluştur" subtitle="Bir dakikadan kısa sürer. Ardından evini ya da etkinliğini kur.">
+  <AuthLayout
+    title="Hesap oluştur"
+    :subtitle="next?.startsWith('/join/') ? 'Hesabını oluştur, ardından seni davet edilen gruba ekleyelim.' : 'Bir dakikadan kısa sürer. Ardından evini ya da etkinliğini kur.'"
+  >
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <UiInput
         v-model="form.display_name"
@@ -62,7 +68,7 @@ async function submit() {
     </form>
     <p class="mt-6 text-center text-[15px] text-ink-2">
       Zaten hesabın var mı?
-      <RouterLink to="/login" class="font-medium text-brand hover:underline">Giriş yap</RouterLink>
+      <RouterLink :to="{ path: '/login', query: route.query }" class="font-medium text-brand hover:underline">Giriş yap</RouterLink>
     </p>
   </AuthLayout>
 </template>

@@ -1,20 +1,27 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Copy, Plus, ReceiptText } from '@lucide/vue'
-import { api, errorText } from '../lib/api'
-import { formatDate, formatMoney, parseAmount } from '../lib/format'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { CloudOff, Plus, ReceiptText, Settings, UserPlus } from '@lucide/vue'
+import { api, errorText, nextPath } from '../lib/api'
+import { categories } from '../lib/categories'
 import { useAuth } from '../stores/auth'
 import { useNests } from '../stores/nests'
 import { useBreakpoint } from '../composables/useBreakpoint'
-import { confirm } from '../composables/useConfirm'
-import { toast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
 import TransferCard from '../components/TransferCard.vue'
+import ActivityFeed from '../components/nest/ActivityFeed.vue'
+import ExpenseComposer from '../components/nest/ExpenseComposer.vue'
+import ExpenseDetail from '../components/nest/ExpenseDetail.vue'
+import ExpenseRows from '../components/nest/ExpenseRows.vue'
+import InvitePanel from '../components/nest/InvitePanel.vue'
+import MembersPanel from '../components/nest/MembersPanel.vue'
+import NestSettingsOverlay from '../components/nest/NestSettingsOverlay.vue'
+import SettleOverlay from '../components/nest/SettleOverlay.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
-import UiInput from '../components/ui/UiInput.vue'
+import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiMoney from '../components/ui/UiMoney.vue'
 import UiOverlay from '../components/ui/UiOverlay.vue'
+import UiSegmented from '../components/ui/UiSegmented.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
 
@@ -22,176 +29,187 @@ const props = defineProps({ id: { type: String, required: true } })
 const auth = useAuth()
 const nests = useNests()
 const { isDesktop } = useBreakpoint()
+const me = computed(() => auth.user.id)
 
 const nest = ref(null)
 const balances = ref(null)
 const expenses = ref([])
-const showForm = ref(false)
-const busy = ref(false)
-const error = ref('')
-const categories = {
-  rent: 'Kira', bill: 'Fatura', grocery: 'Market', food: 'Yemek', transport: 'Ulaşım',
-  home: 'Ev eşyası', fun: 'Eğlence', travel: 'Seyahat', other: 'Diğer',
+const next = ref(null)
+const loadError = ref('')
+const category = ref('')
+const tab = ref('expenses')
+const activity = ref(null)
+
+const composer = ref({ open: false, expense: null })
+const detail = ref({ open: false, expense: null })
+const settle = ref({ open: false, transfer: null })
+const showMembers = ref(false)
+const showSettings = ref(false)
+
+const myNet = computed(() => Number(balances.value?.members.find((m) => m.user.id === me.value)?.net ?? 0))
+const myTransfers = computed(() => (balances.value?.transfers ?? []).filter((t) => t.from.id === me.value || t.to.id === me.value))
+const otherTransfers = computed(() => (balances.value?.transfers ?? []).filter((t) => t.from.id !== me.value && t.to.id !== me.value))
+const isOwner = computed(() => nest.value?.owner_id === me.value)
+const tabs = [
+  { value: 'expenses', label: 'Harcamalar' },
+  { value: 'balances', label: 'Bakiyeler' },
+  { value: 'activity', label: 'Aktivite' },
+]
+const categoryOptions = [{ value: '', label: 'Tüm kategoriler' }, ...categories.map((c) => ({ value: c.value, label: c.label }))]
+
+const base = () => `/nests/${props.id}`
+async function loadExpenses() {
+  const q = category.value ? `?category=${category.value}` : ''
+  const page = await api(`${base()}/expenses/${q}`)
+  expenses.value = page.results
+  next.value = nextPath(page.next)
 }
-const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label }))
-const form = reactive({ title: '', amount: '', category: 'other', paid_by: null, participants: [] })
-
-const myNet = computed(() => Number(balances.value?.members.find((m) => m.user.id === auth.user.id)?.net ?? 0))
-const payerOptions = computed(() => (nest.value?.members ?? []).map((m) => ({ value: m.id, label: m.id === auth.user.id ? 'Ben' : m.label })))
-
+async function loadMore() {
+  const page = await api(next.value)
+  expenses.value.push(...page.results)
+  next.value = nextPath(page.next)
+}
 async function load() {
-  const base = `/nests/${props.id}`
-  ;[nest.value, balances.value, expenses.value] = await Promise.all([
-    api(`${base}/`),
-    api(`${base}/balances/`),
-    api(`${base}/expenses/`).then((page) => page.results),
-  ])
-  document.title = `${nest.value.name} · OweNest`
-}
-
-function openForm() {
-  Object.assign(form, {
-    title: '', amount: '', category: nest.value.kind === 'home' ? 'bill' : 'food',
-    paid_by: auth.user.id, participants: nest.value.members.map((m) => m.id),
-  })
-  error.value = ''
-  showForm.value = true
-}
-
-async function addExpense() {
-  const amount = parseAmount(form.amount)
-  if (!amount) return (error.value = 'Geçerli bir tutar gir, örn. 1.250,40')
-  busy.value = true
-  error.value = ''
   try {
-    await api(`/nests/${props.id}/expenses/`, {
-      method: 'POST',
-      body: {
-        title: form.title.trim(), amount, category: form.category,
-        payers: [{ user: form.paid_by }], split: { method: 'equal', participants: form.participants },
-      },
-    })
-    showForm.value = false
-    toast('Harcama eklendi', { tone: 'success' })
-    await Promise.all([load(), nests.load({ force: true })])
+    ;[nest.value, balances.value] = await Promise.all([api(`${base()}/`), api(`${base()}/balances/`), loadExpenses()])
+    document.title = `${nest.value.name} · OweNest`
+    loadError.value = ''
   } catch (err) {
-    error.value = errorText(err)
-  } finally {
-    busy.value = false
+    loadError.value = errorText(err)
+  }
+}
+async function refresh() {
+  await Promise.all([load(), nests.load({ force: true }).catch(() => {})])
+  activity.value?.refresh()
+}
+
+function newExpense() {
+  composer.value = { open: true, expense: null }
+}
+function openExpense(e) {
+  detail.value = { open: true, expense: e }
+}
+function editExpense(e) {
+  detail.value.open = false
+  composer.value = { open: true, expense: e }
+}
+function openSettle(t) {
+  settle.value = { open: true, transfer: t }
+}
+
+function onKey(e) {
+  const typing = /input|textarea|select/i.test(document.activeElement?.tagName ?? '')
+  if (isDesktop.value && !typing && !document.querySelector('dialog[open]') && e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault()
+    newExpense()
   }
 }
 
-async function settle(t) {
-  const ok = await confirm({
-    title: 'Ödeme kaydedilsin mi?',
-    body: `${t.from.label} → ${t.to.label}: ${formatMoney(t.amount, balances.value.currency)}`,
-    action: 'Kaydet',
-  })
-  if (!ok) return
-  try {
-    await api(`/nests/${props.id}/settlements/`, { method: 'POST', body: { from_user: t.from.id, to_user: t.to.id, amount: t.amount } })
-    toast('Ödeme kaydedildi', { tone: 'success' })
-    await Promise.all([load(), nests.load({ force: true })])
-  } catch (err) {
-    toast(errorText(err), { tone: 'error' })
-  }
-}
-
-async function copyInvite() {
-  await navigator.clipboard.writeText(nest.value.invite_code).catch(() => {})
-  toast('Davet kodu kopyalandı')
-}
-
-watch(() => props.id, load)
-onMounted(load)
+watch(() => props.id, () => {
+  nest.value = null
+  load()
+})
+watch(category, loadExpenses)
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <template v-if="nest">
+  <div v-if="loadError && !nest" class="grid min-h-[60dvh] place-items-center px-4">
+    <UiEmpty :icon="CloudOff" title="Grup açılamadı" :text="loadError">
+      <UiButton variant="secondary" @click="load">Tekrar dene</UiButton>
+      <UiButton to="/">Gruplara dön</UiButton>
+    </UiEmpty>
+  </div>
+
+  <template v-else-if="nest">
     <PageHeader :title="nest.name" :subtitle="`${nest.members.length} kişi · ${nest.currency}`" back="/">
       <template #actions>
-        <UiButton variant="secondary" :size="isDesktop ? 'md' : 'sm'" :icon="Copy" @click="copyInvite">Davet kodu</UiButton>
-        <UiButton v-if="isDesktop" :icon="Plus" @click="openForm">Harcama ekle</UiButton>
+        <template v-if="isDesktop">
+          <UiButton variant="secondary" :icon="UserPlus" @click="showMembers = true">Davet et</UiButton>
+          <UiIconButton v-if="isOwner" :icon="Settings" label="Grup ayarları" @click="showSettings = true" />
+          <UiButton :icon="Plus" title="Kısayol: N" @click="newExpense">Harcama ekle</UiButton>
+        </template>
+        <template v-else>
+          <UiIconButton :icon="UserPlus" label="Üyeler ve davet" @click="showMembers = true" />
+          <UiIconButton v-if="isOwner" :icon="Settings" label="Grup ayarları" @click="showSettings = true" />
+        </template>
       </template>
     </PageHeader>
 
-    <div class="grid gap-6 px-4 pb-24 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8 lg:px-10 lg:pb-12">
-      <aside class="space-y-3 lg:order-2">
+    <div class="px-4 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8 lg:px-10 lg:pb-12">
+      <!-- Status: first on mobile, right column on desktop -->
+      <aside class="space-y-4 lg:sticky lg:top-6 lg:order-2">
         <section class="rounded-2xl border border-line bg-surface p-5 shadow-1">
-          <p class="text-sm text-ink-2">Bu gruptaki durumun</p>
-          <p class="mt-1 text-[32px] leading-tight font-semibold tracking-tight">
+          <p class="text-sm text-ink-2">Bu grupta</p>
+          <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight">
             <UiMoney :value="myNet" :currency="nest.currency" tone abs />
+            <span class="ml-2 text-lg font-medium text-ink-2">{{ myNet > 0 ? 'alacaklısın' : myNet < 0 ? 'borçlusun' : 'ödeşmişsin' }}</span>
           </p>
-          <p class="text-sm text-ink-2">{{ myNet > 0 ? 'alacağın var' : myNet < 0 ? 'borcun var' : 'hesaplar kapalı' }}</p>
+          <UiButton v-if="!isDesktop && tab !== 'balances' && myNet < 0 && myTransfers[0]" block class="mt-4" @click="openSettle(myTransfers[0])">
+            Borcunu öde
+          </UiButton>
         </section>
-        <TransferCard
-          v-for="(t, i) in balances.transfers"
-          :key="i"
-          :transfer="t"
-          :me-id="auth.user.id"
-          :currency="nest.currency"
-          @settle="settle"
-        />
+
+        <div v-if="isDesktop || tab === 'balances'" class="space-y-3">
+          <TransferCard v-for="(t, i) in myTransfers" :key="`m${i}`" :transfer="t" :me-id="me" :currency="nest.currency" @settle="openSettle" />
+          <template v-if="otherTransfers.length">
+            <h2 class="px-1 pt-2 text-sm font-medium text-ink-2">Diğer ödemeler</h2>
+            <TransferCard v-for="(t, i) in otherTransfers" :key="`o${i}`" :transfer="t" :me-id="me" :currency="nest.currency" />
+          </template>
+          <section class="rounded-2xl border border-line bg-surface px-4 pt-3 pb-2 shadow-1">
+            <h2 class="text-sm font-medium text-ink-2">Üyeler</h2>
+            <MembersPanel :nest="nest" :balances="balances" :me-id="me" @changed="refresh" />
+          </section>
+        </div>
       </aside>
 
-      <section class="lg:order-1">
-        <h2 class="mb-3 text-[15px] font-semibold">Harcamalar</h2>
-        <ul v-if="expenses.length" class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-1">
-          <li v-for="e in expenses" :key="e.id" class="flex items-center gap-3 px-4 py-3.5">
-            <span class="w-12 shrink-0 text-center text-xs leading-tight text-ink-3">{{ formatDate(e.date) }}</span>
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium">{{ e.title }}</span>
-              <span class="block truncate text-sm text-ink-3">
-                {{ categories[e.category] }} · {{ e.payers.map((p) => (p.user.id === auth.user.id ? 'Sen' : p.user.label)).join(', ') }} ödedi
-              </span>
-            </span>
-            <UiMoney :value="e.amount" :currency="nest.currency" class="font-semibold" />
-          </li>
-        </ul>
-        <div v-else class="rounded-2xl border border-dashed border-line bg-surface">
-          <UiEmpty :icon="ReceiptText" title="Henüz harcama yok" text="Kira, fatura ya da market: ilk harcamayı ekle, gerisini OweNest hesaplasın.">
-            <UiButton :icon="Plus" @click="openForm">Harcama ekle</UiButton>
-          </UiEmpty>
+      <main class="mt-6 lg:order-1 lg:mt-0">
+        <UiSegmented v-if="!isDesktop" v-model="tab" label="Bölüm" :options="tabs" class="mb-5" />
+        <div v-else class="mb-4 flex items-center justify-between gap-4">
+          <UiSegmented v-model="tab" label="Bölüm" :options="tabs.filter((t) => t.value !== 'balances')" class="w-72" />
+          <UiSelect v-if="tab !== 'activity'" v-model="category" label="Kategori" :options="categoryOptions" class="w-52 [&_label]:sr-only" />
         </div>
-      </section>
+
+        <template v-if="tab === 'expenses' || (isDesktop && tab === 'balances')">
+          <ExpenseRows v-if="expenses.length" :expenses="expenses" :nest="nest" :me-id="me" @open="openExpense" />
+          <div v-else class="rounded-2xl border border-dashed border-line bg-surface">
+            <UiEmpty
+              :icon="ReceiptText"
+              :title="category ? 'Bu kategoride harcama yok' : 'Henüz harcama yok'"
+              :text="category ? 'Başka bir kategori seç.' : 'Kira, fatura, market fişi: ilk harcamayı ekle; kimin ne borçlu olduğunu OweNest hesaplasın.'"
+            >
+              <UiButton v-if="!category" :icon="Plus" @click="newExpense">Harcama ekle</UiButton>
+            </UiEmpty>
+          </div>
+          <UiButton v-if="next" variant="secondary" block class="mt-4" @click="loadMore">Daha fazla göster</UiButton>
+        </template>
+
+        <ActivityFeed v-else-if="tab === 'activity'" ref="activity" :nest="nest" :me-id="me" />
+      </main>
     </div>
 
     <button
       v-if="!isDesktop"
       type="button"
       class="press fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 flex h-14 cursor-pointer items-center gap-2 rounded-2xl bg-brand px-5 font-semibold text-brand-ink shadow-2"
-      @click="openForm"
+      @click="newExpense"
     >
       <Plus class="size-5" aria-hidden="true" />Harcama
     </button>
 
-    <UiOverlay v-model:open="showForm" title="Harcama ekle" description="Şimdilik eşit bölüşme; diğer yöntemler yakında.">
-      <form id="expense-form" class="space-y-4 pt-1" @submit.prevent="addExpense">
-        <UiInput v-model="form.title" label="Ne için?" placeholder="Örn. Kasım elektrik" maxlength="120" required />
-        <div class="grid grid-cols-2 gap-3">
-          <UiInput v-model="form.amount" label="Tutar" inputmode="decimal" placeholder="0,00" :suffix="nest.currency" required />
-          <UiSelect v-model="form.category" label="Kategori" :options="categoryOptions" />
-        </div>
-        <UiSelect v-model="form.paid_by" label="Kim ödedi?" :options="payerOptions" />
-        <fieldset>
-          <legend class="mb-1.5 text-sm font-medium text-ink-2">Kimler arasında bölünsün?</legend>
-          <div class="flex flex-wrap gap-2">
-            <label
-              v-for="m in nest.members"
-              :key="m.id"
-              class="flex h-10 cursor-pointer items-center rounded-xl border px-3.5 text-[15px] transition-colors has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand"
-              :class="'border-line text-ink-2 has-focus-visible:ring-2 has-focus-visible:ring-brand'"
-            >
-              <input v-model="form.participants" type="checkbox" :value="m.id" class="sr-only" />
-              {{ m.id === auth.user.id ? 'Ben' : m.label }}
-            </label>
-          </div>
-        </fieldset>
-        <p v-if="error" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ error }}</p>
-      </form>
-      <template #footer>
-        <UiButton type="submit" form="expense-form" block :loading="busy" :disabled="!form.participants.length || !form.title.trim()">Kaydet</UiButton>
-      </template>
+    <ExpenseComposer v-model:open="composer.open" :nest="nest" :me-id="me" :expense="composer.expense" @saved="refresh" />
+    <ExpenseDetail v-model:open="detail.open" :nest="nest" :me-id="me" :expense="detail.expense" @edit="editExpense" @deleted="refresh" />
+    <SettleOverlay v-model:open="settle.open" :nest="nest" :me-id="me" :transfer="settle.transfer" @saved="refresh" />
+    <NestSettingsOverlay v-if="isOwner" v-model:open="showSettings" :nest="nest" @saved="refresh" />
+    <UiOverlay v-model:open="showMembers" title="Üyeler ve davet" description="Linki paylaş; açan kişi giriş yapınca gruba katılır.">
+      <div class="space-y-6 pt-1">
+        <InvitePanel :nest="nest" :is-owner="isOwner" @rotated="(code) => (nest.invite_code = code)" />
+        <MembersPanel :nest="nest" :balances="balances" :me-id="me" @changed="refresh" />
+      </div>
     </UiOverlay>
   </template>
 

@@ -2,7 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
-import { errorText } from '../lib/api'
+import { errorText, safeNext } from '../lib/api'
 import AuthLayout from '../components/AuthLayout.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiInput from '../components/ui/UiInput.vue'
@@ -19,8 +19,7 @@ async function submit() {
   busy.value = true
   try {
     await auth.login(form.username.trim(), form.password)
-    const next = typeof route.query.next === 'string' && route.query.next.startsWith('/') ? route.query.next : '/'
-    router.replace(next)
+    router.replace(safeNext(route.query.next) ?? '/')
   } catch (err) {
     error.value = errorText(err)
   } finally {
@@ -39,7 +38,7 @@ async function submit() {
     </form>
     <p class="mt-6 text-center text-[15px] text-ink-2">
       Hesabın yok mu?
-      <RouterLink to="/register" class="font-medium text-brand hover:underline">Kayıt ol</RouterLink>
+      <RouterLink :to="{ path: '/register', query: route.query }" class="font-medium text-brand hover:underline">Kayıt ol</RouterLink>
     </p>
   </AuthLayout>
 </template>

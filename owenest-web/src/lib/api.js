@@ -11,13 +11,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, headers = {} } = {}) {
   const res = await fetch(`/api/v1${path}`, {
     method,
     credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       ...(method !== 'GET' && { 'X-CSRFToken': csrfToken() }),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
@@ -30,4 +31,18 @@ export async function api(path, { method = 'GET', body } = {}) {
 export function errorText(err) {
   if (err?.status === 429) return 'Çok fazla deneme yaptın, biraz bekleyip tekrar dene.'
   return err?.message || 'Bir şeyler ters gitti.'
+}
+
+// Turns a paginated "next" URL into a path for api().
+export function nextPath(url) {
+  if (!url) return null
+  const { pathname, search } = new URL(url, location.origin)
+  return pathname.replace(/^\/api\/v1/, '') + search
+}
+
+export const newIdempotencyKey = () => crypto.randomUUID()
+
+// Only same-app paths; blocks "//evil.com" and "/\evil.com".
+export function safeNext(value) {
+  return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : null
 }
