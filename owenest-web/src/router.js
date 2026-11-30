@@ -2,21 +2,30 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from './stores/auth'
 
 const routes = [
-  { path: '/login', component: () => import('./views/LoginView.vue'), meta: { guest: true } },
-  { path: '/register', component: () => import('./views/RegisterView.vue'), meta: { guest: true } },
-  { path: '/', component: () => import('./views/NestsView.vue') },
-  { path: '/nests/:id', component: () => import('./views/NestDetailView.vue'), props: true },
-  { path: '/ledger', component: () => import('./views/LedgerView.vue') },
-  { path: '/profile', component: () => import('./views/ProfileView.vue') },
+  { path: '/login', component: () => import('./views/LoginView.vue'), meta: { guest: true, title: 'Giriş yap' } },
+  { path: '/register', component: () => import('./views/RegisterView.vue'), meta: { guest: true, title: 'Kayıt ol' } },
+  { path: '/', component: () => import('./views/NestsView.vue'), meta: { title: 'Gruplar' } },
+  { path: '/nests/:id(\\d+)', component: () => import('./views/NestDetailView.vue'), props: true },
+  { path: '/ledger', component: () => import('./views/LedgerView.vue'), meta: { title: 'Cüzdan' } },
+  { path: '/profile', component: () => import('./views/ProfileView.vue'), meta: { title: 'Profil' } },
+  { path: '/:rest(.*)*', component: () => import('./views/NotFoundView.vue'), meta: { title: 'Bulunamadı' } },
 ]
 
-const router = createRouter({ history: createWebHistory(), routes })
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior: (to, from, saved) => saved ?? { top: 0 },
+})
 
 router.beforeEach(async (to) => {
   const auth = useAuth()
   if (!auth.loaded) await auth.load()
-  if (!to.meta.guest && !auth.user) return '/login'
+  if (!to.meta.guest && !auth.user) return { path: '/login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
   if (to.meta.guest && auth.user) return '/'
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · OweNest` : 'OweNest'
 })
 
 export default router

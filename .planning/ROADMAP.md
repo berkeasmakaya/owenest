@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: Phase 0-1 done (2026-11-30). Next: Phase 2, design system.
+Status: Phase 0-2 done (2026-11-30). Next: Phase 3, groups and expenses UI.
 
 ## Goals
 

@@ -3,3 +3,8 @@ docs/learn/
 .claude/CLAUDE.md
 CLAUDE.md
 .playwright-mcp/
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/

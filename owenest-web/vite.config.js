@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'OweNest',
         description: 'Ev ve etkinlik borç takibi, kişisel gelir-gider',
         lang: 'tr',
-        theme_color: '#0f766e',
-        background_color: '#f8fafc',
+        theme_color: '#3550dc',
+        background_color: '#f5f6f8',
         display: 'standalone',
         start_url: '/',
         icons: [

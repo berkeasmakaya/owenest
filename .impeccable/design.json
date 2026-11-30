@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T23:00:00Z",
+  "title": "Design System: OweNest",
+  "extensions": {
+    "colorMeta": {
+      "ledger-blue": {
+        "role": "primary",
+        "displayName": "Ledger Blue",
+        "canonical": "#3550dc",
+        "cssVar": "--brand",
+        "dark": "#7b90ff",
+        "tonalRamp": [
+          "oklch(22% 0.08 268)",
+          "oklch(30% 0.12 268)",
+          "oklch(38% 0.16 268)",
+          "oklch(47% 0.2 268)",
+          "oklch(56% 0.17 268)",
+          "oklch(67% 0.12 268)",
+          "oklch(80% 0.07 268)",
+          "oklch(94% 0.025 268)"
+        ]
+      },
+      "ledger-blue-deep": {
+        "role": "primary",
+        "displayName": "Ledger Blue Deep",
+        "canonical": "#2a43c2",
+        "cssVar": "--brand-hover",
+        "dark": "#95a6ff"
+      },
+      "ledger-blue-ink": {
+        "role": "primary",
+        "displayName": "Ledger Blue Ink",
+        "canonical": "#ffffff",
+        "cssVar": "--brand-ink",
+        "dark": "#0b0e14"
+      },
+      "ledger-blue-wash": {
+        "role": "primary",
+        "displayName": "Ledger Blue Wash",
+        "canonical": "#ebeefd",
+        "cssVar": "--brand-soft",
+        "dark": "#1c2347"
+      },
+      "owed-green": {
+        "role": "secondary",
+        "displayName": "Owed Green",
+        "canonical": "#08875d",
+        "cssVar": "--pos",
+        "dark": "#3ccb8b",
+        "tonalRamp": [
+          "oklch(22% 0.05 162)",
+          "oklch(32% 0.08 162)",
+          "oklch(42% 0.1 162)",
+          "oklch(54% 0.12 162)",
+          "oklch(64% 0.13 162)",
+          "oklch(74% 0.11 162)",
+          "oklch(85% 0.06 162)",
+          "oklch(95% 0.025 162)"
+        ]
+      },
+      "owed-green-wash": {
+        "role": "secondary",
+        "displayName": "Owed Green Wash",
+        "canonical": "#e3f5ec",
+        "cssVar": "--pos-soft",
+        "dark": "#10291f"
+      },
+      "owe-coral": {
+        "role": "secondary",
+        "displayName": "Owe Coral",
+        "canonical": "#d13438",
+        "cssVar": "--neg",
+        "dark": "#ff7a7a",
+        "tonalRamp": [
+          "oklch(24% 0.07 25)",
+          "oklch(33% 0.11 25)",
+          "oklch(43% 0.15 25)",
+          "oklch(54% 0.19 25)",
+          "oklch(63% 0.18 25)",
+          "oklch(73% 0.13 25)",
+          "oklch(85% 0.06 25)",
+          "oklch(95% 0.02 25)"
+        ]
+      },
+      "owe-coral-wash": {
+        "role": "secondary",
+        "displayName": "Owe Coral Wash",
+        "canonical": "#fce9e9",
+        "cssVar": "--neg-soft",
+        "dark": "#34181b"
+      },
+      "caution-amber": {
+        "role": "tertiary",
+        "displayName": "Caution Amber (reserved)",
+        "canonical": "#a35400",
+        "cssVar": "--warn",
+        "dark": "#f5a524"
+      },
+      "caution-amber-wash": {
+        "role": "tertiary",
+        "displayName": "Caution Amber Wash (reserved)",
+        "canonical": "#fff1dc",
+        "cssVar": "--warn-soft",
+        "dark": "#2d2210"
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#f5f6f8",
+        "cssVar": "--bg",
+        "dark": "#0b0e14",
+        "tonalRamp": [
+          "#0b0e14",
+          "#131720",
+          "#1b2130",
+          "#262d3d",
+          "#687082",
+          "#e1e4e9",
+          "#eef0f3",
+          "#f5f6f8"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "cssVar": "--surface",
+        "dark": "#131720"
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Surface Sunken",
+        "canonical": "#eef0f3",
+        "cssVar": "--surface-2",
+        "dark": "#1b2130"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e1e4e9",
+        "cssVar": "--line",
+        "dark": "#262d3d"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0c111c",
+        "cssVar": "--ink",
+        "dark": "#eef1f6"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#4b5466",
+        "cssVar": "--ink-2",
+        "dark": "#a9b1c1"
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary",
+        "canonical": "#687082",
+        "cssVar": "--ink-3",
+        "dark": "#8a93a5"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Desktop page titles; net balance heroes run larger (30/36px home summary, 32px group panel)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Mobile sticky page title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Overlay, sheet, drawer and confirm dialog titles."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Headings above a list or settings panel."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, dialog body, toasts, table cells."
+      },
+      "body-input": {
+        "displayName": "Input body",
+        "purpose": "Form fields; 16px prevents iOS zoom."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, metadata, small buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Table headers, sidebar group heading and nets."
+      },
+      "money": {
+        "displayName": "Money",
+        "purpose": "Every amount and IBAN; tabular numerals via the .tabular utility, tr-TR currency format."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1 (Rest)",
+        "value": "0 1px 2px rgb(12 17 28 / 0.06), 0 1px 1px rgb(12 17 28 / 0.04)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.4)",
+        "purpose": "Panels, primary button, active segmented option."
+      },
+      {
+        "name": "shadow-2 (Float)",
+        "value": "0 8px 24px -6px rgb(12 17 28 / 0.18), 0 2px 6px rgb(12 17 28 / 0.06)",
+        "dark": "0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4)",
+        "purpose": "Sheets, drawers, confirm dialog, toasts, mobile add button."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entrances: sheet rise, drawer slide, toast in, press scale."
+      },
+      {
+        "name": "press",
+        "value": "transform 120ms ease-out-expo; scale(0.98) on :active",
+        "purpose": "Tactile feedback on every button and tappable control."
+      },
+      {
+        "name": "sheet-rise",
+        "value": "280ms, translateY(100%) -> 0",
+        "purpose": "Mobile bottom sheet entrance."
+      },
+      {
+        "name": "drawer-slide",
+        "value": "260ms, translateX(40px) + fade -> 0",
+        "purpose": "Desktop drawer entrance."
+      },
+      {
+        "name": "overlay-exit",
+        "value": "150ms ease-in, fade + 24px nudge",
+        "purpose": "Sheet, drawer, backdrop and toast exit."
+      },
+      {
+        "name": "state",
+        "value": "150ms colors",
+        "purpose": "Hover and selection colour changes."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animations and transitions clamp to 1ms",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "1024px",
+        "purpose": "Switches mobile shell (tab bar, sheets) to desktop shell (17rem sidebar, drawers)."
+      },
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Confirm dialog buttons go from stacked to inline."
+      }
+    ],
+    "themes": {
+      "mechanism": "CSS variables on :root; dark via prefers-color-scheme unless data-theme=\"light\", or forced with data-theme=\"dark\". Manual cycle: system, light, dark."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action per view; Ledger Blue with Rest shadow and press scale.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Yeni grup</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; border: none; cursor: pointer; transition: background-color 150ms, transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: 2px; } .ds-btn-primary { background: var(--brand, #3550dc); color: var(--brand-ink, #fff); box-shadow: var(--shadow-1, 0 1px 2px rgb(12 17 28 / 0.06), 0 1px 1px rgb(12 17 28 / 0.04)); } .ds-btn-primary:hover { background: var(--brand-hover, #2a43c2); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting actions such as copy IBAN, cancel.",
+      "html": "<button class=\"ds-btn2\">Vazgeç</button>",
+      "css": ".ds-btn2 { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 12px; font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; background: var(--surface, #fff); color: var(--ink, #0c111c); border: 1px solid var(--line, #e1e4e9); cursor: pointer; transition: background-color 150ms, transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn2:hover { background: var(--surface-2, #eef0f3); } .ds-btn2:active { transform: scale(0.98); } .ds-btn2:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirm actions.",
+      "html": "<button class=\"ds-btn-danger\">Grubu sil</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 12px; font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; background: var(--neg, #d13438); color: var(--surface, #fff); border: none; cursor: pointer; transition: opacity 150ms, transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-danger:hover { opacity: 0.9; } .ds-btn-danger:active { transform: scale(0.98); } .ds-btn-danger:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled 44px field; blue border plus wash ring on focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Tutar</span><span class=\"ds-field-box\"><input class=\"ds-field-input\" placeholder=\"0,00\" /><span class=\"ds-field-suffix\">TRY</span></span></label>",
+      "css": ".ds-field { display: block; font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: var(--ink-2, #4b5466); } .ds-field-box { display: flex; align-items: center; height: 44px; border-radius: 12px; border: 1px solid var(--line, #e1e4e9); background: var(--surface, #fff); transition: border-color 150ms, box-shadow 150ms; } .ds-field-box:hover { border-color: var(--ink-3, #687082); } .ds-field-box:focus-within { border-color: var(--brand, #3550dc); box-shadow: 0 0 0 3px var(--brand-soft, #ebeefd); } .ds-field-input { flex: 1; min-width: 0; height: 100%; padding: 0 14px; border: none; background: transparent; font: inherit; font-size: 16px; color: var(--ink, #0c111c); outline: none; caret-color: var(--brand, #3550dc); } .ds-field-input::placeholder { color: var(--ink-3, #687082); } .ds-field-suffix { padding-right: 14px; font-size: 14px; color: var(--ink-3, #687082); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Small-set choice; selected option lifts to a white chip.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Tür\"><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"true\">Ev</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Etkinlik</button></div>",
+      "css": ".ds-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2, #eef0f3); font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-seg-opt { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-2, #4b5466); cursor: pointer; transition: all 150ms; } .ds-seg-opt:hover { color: var(--ink, #0c111c); } .ds-seg-opt[aria-checked=\"true\"] { background: var(--surface, #fff); color: var(--ink, #0c111c); box-shadow: var(--shadow-1, 0 1px 2px rgb(12 17 28 / 0.06)); } .ds-seg-opt:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: 2px; }"
+    },
+    {
+      "name": "Balance Summary Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Signature first-viewport panel: the net as a sentence (unsigned, money colour, verdict word) with owed and owe as small supporting figures.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-sum\"><div><p class=\"ds-sum-label\">Toplamda</p><p class=\"ds-sum-net\"><span class=\"ds-pos\">₺1.250,40</span><span class=\"ds-sum-word\">alacaklısın</span></p></div><dl class=\"ds-sum-sub\"><div><dt>Alacakların</dt><dd>₺1.555,40</dd></div><div><dt>Borçların</dt><dd>₺305,00</dd></div></dl></div></section>",
+      "css": ".ds-panel { border-radius: 16px; border: 1px solid var(--line, #e1e4e9); background: var(--surface, #fff); box-shadow: var(--shadow-1, 0 1px 2px rgb(12 17 28 / 0.06), 0 1px 1px rgb(12 17 28 / 0.04)); font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-sum { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; padding: 20px; } .ds-sum-label { margin: 0; font-size: 14px; color: var(--ink-2, #4b5466); } .ds-sum-net { margin: 4px 0 0; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; } .ds-sum-word { margin-left: 8px; font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--ink-2, #4b5466); } .ds-sum-sub { display: flex; gap: 24px; margin: 0; font-size: 14px; } .ds-sum-sub dt { color: var(--ink-3, #687082); } .ds-sum-sub dd { margin: 2px 0 0; font-size: 15px; font-weight: 500; color: var(--ink, #0c111c); font-variant-numeric: tabular-nums; } .ds-pos { color: var(--pos, #08875d); }"
+    },
+    {
+      "name": "Group List Row",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Divided list inside one panel; icon tile, name, meta, unsigned toned net over a direction word.",
+      "html": "<ul class=\"ds-list\"><li><a class=\"ds-row\" href=\"#\"><span class=\"ds-tile\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg></span><span class=\"ds-row-main\"><span class=\"ds-row-name\">Moda'daki ev</span><span class=\"ds-row-meta\">2 kişi · TRY</span></span><span class=\"ds-row-end\"><span class=\"ds-row-amt\">₺1.250,40</span><span class=\"ds-row-meta\">alacağın</span></span></a></li></ul>",
+      "css": ".ds-list { list-style: none; margin: 0; padding: 0; border-radius: 16px; border: 1px solid var(--line, #e1e4e9); background: var(--surface, #fff); overflow: hidden; font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-list li + li { border-top: 1px solid var(--line, #e1e4e9); } .ds-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: inherit; text-decoration: none; transition: background-color 150ms; } .ds-row:hover, .ds-row:active { background: var(--surface-2, #eef0f3); } .ds-row:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: -2px; } .ds-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2, #eef0f3); color: var(--ink-2, #4b5466); flex-shrink: 0; } .ds-row-main { flex: 1; min-width: 0; } .ds-row-name { display: block; font-size: 16px; font-weight: 500; color: var(--ink, #0c111c); } .ds-row-meta { display: block; font-size: 13px; color: var(--ink-3, #687082); } .ds-row-end { text-align: right; } .ds-row-amt { display: block; font-size: 15px; font-weight: 600; color: var(--pos, #08875d); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Mobile Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar-item-active",
+      "description": "Fixed three-tab bar; active tab gets blue icon on a pill wash.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Ana menü\"><a class=\"ds-tab\" aria-current=\"page\" href=\"#\"><span class=\"ds-tab-pill\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg></span>Gruplar</a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-tab-pill\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/></svg></span>Cüzdan</a><a class=\"ds-tab\" href=\"#\"><span class=\"ds-tab-pill\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg></span>Profil</a></nav>",
+      "css": ".ds-tabs { display: flex; border-top: 1px solid var(--line, #e1e4e9); background: var(--surface, #fff); font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 68px; font-size: 12px; font-weight: 500; color: var(--ink-3, #687082); text-decoration: none; transition: color 150ms; } .ds-tab:hover { color: var(--ink-2, #4b5466); } .ds-tab:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: -4px; } .ds-tab-pill { display: grid; place-items: center; width: 56px; height: 28px; border-radius: 9999px; transition: background-color 150ms; } .ds-tab[aria-current=\"page\"] { color: var(--brand, #3550dc); } .ds-tab[aria-current=\"page\"] .ds-tab-pill { background: var(--brand-soft, #ebeefd); }"
+    },
+    {
+      "name": "Desktop Sidebar Group Link",
+      "kind": "nav",
+      "refersTo": "sidebar-link",
+      "description": "Sidebar group entry: unsigned net in its money colour over an 'alacak' / 'borç' word.",
+      "html": "<nav class=\"ds-side\"><a class=\"ds-side-link is-active\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span class=\"ds-side-name\">Moda'daki ev</span><span class=\"ds-side-end\"><span class=\"ds-side-net ds-pos\">₺1.250,40</span><span class=\"ds-side-word\">alacak</span></span></a><a class=\"ds-side-link\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 21 14 3\"/><path d=\"M20.5 21 10 3\"/><path d=\"M15.5 21 12 15l-3.5 6\"/><path d=\"M2 21h20\"/></svg><span class=\"ds-side-name\">Kaş tatili</span><span class=\"ds-side-end\"><span class=\"ds-side-net ds-neg\">₺305,00</span><span class=\"ds-side-word\">borç</span></span></a></nav>",
+      "css": ".ds-side { width: 17rem; padding: 0 12px; background: var(--surface, #fff); font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-side-link { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 8px; font-size: 15px; color: var(--ink-2, #4b5466); text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-side-link svg { color: var(--ink-3, #687082); flex-shrink: 0; } .ds-side-link:hover, .ds-side-link.is-active { background: var(--surface-2, #eef0f3); color: var(--ink, #0c111c); } .ds-side-link:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: 2px; } .ds-side-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-side-end { text-align: right; line-height: 1.25; } .ds-side-net { display: block; font-size: 13px; font-variant-numeric: tabular-nums; } .ds-side-word { display: block; font-size: 11px; color: var(--ink-3, #687082); } .ds-pos { color: var(--pos, #08875d); } .ds-neg { color: var(--neg, #d13438); }"
+    },
+    {
+      "name": "Transfer Card",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Signature settle card: who pays whom, IBAN well, copy actions.",
+      "html": "<article class=\"ds-xfer\"><div class=\"ds-xfer-head\"><span class=\"ds-av\" style=\"background: oklch(0.9 0.05 160); color: oklch(0.38 0.1 160)\">S</span><span class=\"ds-xfer-name\">Sen</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-xfer-arrow\" aria-label=\"ödeyecek\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg><span class=\"ds-av\" style=\"background: oklch(0.9 0.05 12); color: oklch(0.38 0.1 12)\">A</span><span class=\"ds-xfer-name ds-grow\">Ayşe</span><span class=\"ds-xfer-amt\">₺305,00</span></div><div class=\"ds-iban\"><p class=\"ds-iban-holder\">Ayşe Yılmaz</p><p class=\"ds-iban-num\">TR12 0006 2000 0001 2345 6789 01</p></div><button class=\"ds-xfer-btn\">Ödedim olarak işaretle</button></article>",
+      "css": ".ds-xfer { padding: 16px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--neg, #d13438) 30%, transparent); background: var(--surface, #fff); color: var(--ink, #0c111c); font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-xfer-head { display: flex; align-items: center; gap: 10px; } .ds-av { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9999px; font-size: 11px; font-weight: 600; box-shadow: 0 0 0 2px var(--surface, #fff); flex-shrink: 0; } .ds-xfer-name { font-size: 15px; font-weight: 500; } .ds-grow { flex: 1; } .ds-xfer-arrow { color: var(--ink-3, #687082); } .ds-xfer-amt { font-size: 17px; font-weight: 600; color: var(--neg, #d13438); font-variant-numeric: tabular-nums; } .ds-iban { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2, #eef0f3); } .ds-iban-holder { margin: 0; font-size: 12px; color: var(--ink-3, #687082); } .ds-iban-num { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: 0.025em; font-variant-numeric: tabular-nums; } .ds-xfer-btn { margin-top: 12px; width: 100%; height: 44px; border: none; border-radius: 12px; background: var(--brand, #3550dc); color: var(--brand-ink, #fff); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color 150ms, transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-xfer-btn:hover { background: var(--brand-hover, #2a43c2); } .ds-xfer-btn:active { transform: scale(0.98); } .ds-xfer-btn:focus-visible { outline: 2px solid var(--brand, #3550dc); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Settled Ledger",
+    "overview": "OweNest is the category-standard expense splitter executed with more care. Every screen leads with one honest answer, your balance, then shows which group it comes from, then the exact transfer that settles it. The look is a quiet bank-grade ledger: a cool grey ground, white panels with hairline borders, near-black ink, and one deep blue that only ever means \"act here\" or \"you are here\". Colour beyond that blue is semantic money and nothing else: green is money owed to you, coral is money you owe.\n\nDensity is calm, not sparse. Panels group related rows with dividers instead of breaking content into many floating cards. Mobile and desktop are two distinct shells, not one layout stretched: the phone gets a bottom tab bar and bottom sheets, the desktop gets a 17rem sidebar that lists every group with its net, and side drawers. Both shells draw on the same tokens and components, and both have a full dark theme that follows the system or a manual toggle.\n\nThe world deliberately refuses the cheerful mint-and-orange splitter template and card soup.",
+    "keyCharacteristics": [
+      "One accent (deep blue) for action and selection; green and coral reserved for money direction.",
+      "Geist Variable, self-hosted, with tabular figures on every amount.",
+      "12px controls, 16px panels, 20px sheet tops; hairline borders everywhere.",
+      "Soft, low ambient shadows; flat-by-default panels lifted only one step.",
+      "Distinct mobile shell (tab bar + sheets) and desktop shell (sidebar + drawers) over one overlay component.",
+      "Full light and dark themes driven by the same token names.",
+      "Turkish UI copy, sentence case, direct second person (\"Alacağın\", \"Borcun\", \"Sen\")."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Ledger Blue means \"act\" or \"selected\" (buttons, the mobile add button, text links, active tab, checked chips, focus). Its only non-interactive use is identity: the brand mark and the desktop sign-in brand panel. It never colours money.",
+        "section": "colors"
+      },
+      {
+        "name": "The Money Has Direction Rule",
+        "body": "Green appears only on money owed to you, coral only on money you owe. Zero is plain ink. A neutral amount never borrows either hue. Balances show no plus or minus sign: direction is carried by colour and a word together (borçlusun / alacaklısın, borcun / alacağın, borç / alacak), never by colour alone. Only ledger entries keep a sign.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every amount renders through the money component with tabular numerals and Turkish locale currency formatting. Body text keeps proportional figures (tnum off by default); tabular is opt-in per amount and IBAN.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase labels, no letter-spaced eyebrows. Headings and labels are sentence case Turkish; the only widened tracking is the grouped IBAN.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Shadows Rule",
+        "body": "There are exactly two elevations: resting on the page and floating above it. Do not invent a third.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do lead each screen with the user's balance before any list.",
+      "Do render every amount with UiMoney (tabular figures, tr-TR currency formatting), toned green or coral only when direction matters.",
+      "Do use 12px radius for controls and 16px for panels; keep borders 1px Hairline.",
+      "Do group related rows inside one panel with hairline dividers.",
+      "Do open secondary tasks in the overlay component so mobile gets a sheet and desktop gets a drawer.",
+      "Do reference theme tokens by name so the dark theme follows automatically.",
+      "Do keep tappable targets at least 44px and give icon-only controls a Turkish aria-label.",
+      "Do write UI copy in sentence-case Turkish, second person."
+    ],
+    "donts": [
+      "Don't use Ledger Blue on money, or green/coral for anything but money direction and status.",
+      "Don't add a second accent colour or gradients.",
+      "Don't stretch the mobile layout to desktop or vice versa; each shell keeps its own navigation and overlay form.",
+      "Don't add uppercase eyebrows, kickers or letter-spaced labels above headings.",
+      "Don't use hard offset shadows or a third elevation level.",
+      "Don't load fonts, icons or styles from a CDN; everything is self-hosted under a strict CSP.",
+      "Don't break content into many separate floating cards where a divided list would do."
+    ]
+  }
+}

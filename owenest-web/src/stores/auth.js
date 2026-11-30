@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { api } from '../api'
+import { api } from '../lib/api'
 
 export const useAuth = defineStore('auth', {
   state: () => ({ user: null, loaded: false }),
@@ -22,6 +22,9 @@ export const useAuth = defineStore('auth', {
     async logout() {
       await api('/auth/logout/', { method: 'POST' })
       this.user = null
+    },
+    async changePassword(payload) {
+      await api('/auth/password/', { method: 'POST', body: payload })
     },
     async update(payload) {
       this.user = await api('/auth/me/', { method: 'PATCH', body: payload })

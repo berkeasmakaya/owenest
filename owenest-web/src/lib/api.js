@@ -27,10 +27,6 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data
 }
 
-export function formatMoney(value, currency = 'TRY') {
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(Number(value))
-}
-
 export function errorText(err) {
   if (err?.status === 429) return 'Çok fazla deneme yaptın, biraz bekleyip tekrar dene.'
   return err?.message || 'Bir şeyler ters gitti.'

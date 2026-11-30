@@ -1,48 +1,68 @@
 <script setup>
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
-import { errorText } from '../api'
+import AuthLayout from '../components/AuthLayout.vue'
+import UiButton from '../components/ui/UiButton.vue'
+import UiInput from '../components/ui/UiInput.vue'
 
 const auth = useAuth()
 const router = useRouter()
-const form = ref({ username: '', display_name: '', email: '', password: '' })
-const error = ref('')
+const form = reactive({ username: '', display_name: '', email: '', password: '' })
+const errors = ref({})
+const general = ref('')
+const busy = ref(false)
 
 async function submit() {
-  error.value = ''
+  errors.value = {}
+  general.value = ''
+  busy.value = true
   try {
-    await auth.register(form.value)
-    router.push('/profile')
+    await auth.register({ ...form, username: form.username.trim(), email: form.email.trim() })
+    router.replace('/profile')
   } catch (err) {
-    error.value = errorText(err)
+    errors.value = Object.fromEntries(Object.entries(err.fields ?? {}).map(([k, v]) => [k, [v].flat()[0]]))
+    general.value = errors.value.non_field_errors || (Object.keys(errors.value).length ? '' : err.message)
+  } finally {
+    busy.value = false
   }
 }
 </script>
 
 <template>
-  <main class="flex min-h-dvh flex-col justify-center gap-6 px-6">
-    <h1 class="text-center text-2xl font-bold">Kayıt ol</h1>
-    <form class="card space-y-4" @submit.prevent="submit">
-      <div>
-        <label class="label" for="u">Kullanıcı adı</label>
-        <input id="u" v-model="form.username" class="input" autocomplete="username" required />
-      </div>
-      <div>
-        <label class="label" for="d">Görünen ad</label>
-        <input id="d" v-model="form.display_name" class="input" placeholder="Örn. Berke" />
-      </div>
-      <div>
-        <label class="label" for="e">E-posta</label>
-        <input id="e" v-model="form.email" type="email" class="input" autocomplete="email" />
-      </div>
-      <div>
-        <label class="label" for="p">Şifre</label>
-        <input id="p" v-model="form.password" type="password" class="input" autocomplete="new-password" required />
-      </div>
-      <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
-      <button class="btn-primary w-full">Hesap oluştur</button>
+  <AuthLayout title="Hesap oluştur" subtitle="Bir dakikadan kısa sürer. Ardından evini ya da etkinliğini kur.">
+    <form class="space-y-4" novalidate @submit.prevent="submit">
+      <UiInput
+        v-model="form.display_name"
+        label="Adın"
+        hint="Grup arkadaşların seni bu adla görür."
+        autocomplete="name"
+        :error="errors.display_name"
+      />
+      <UiInput
+        v-model="form.username"
+        label="Kullanıcı adı"
+        autocomplete="username"
+        autocapitalize="none"
+        required
+        :error="errors.username"
+      />
+      <UiInput v-model="form.email" label="E-posta" type="email" autocomplete="email" required :error="errors.email" />
+      <UiInput
+        v-model="form.password"
+        label="Şifre"
+        type="password"
+        autocomplete="new-password"
+        hint="En az 10 karakter."
+        required
+        :error="errors.password"
+      />
+      <p v-if="general" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ general }}</p>
+      <UiButton type="submit" block size="lg" :loading="busy">Hesap oluştur</UiButton>
     </form>
-    <RouterLink to="/login" class="text-center text-sm text-brand-700">Zaten hesabın var mı? Giriş yap</RouterLink>
-  </main>
+    <p class="mt-6 text-center text-[15px] text-ink-2">
+      Zaten hesabın var mı?
+      <RouterLink to="/login" class="font-medium text-brand hover:underline">Giriş yap</RouterLink>
+    </p>
+  </AuthLayout>
 </template>
