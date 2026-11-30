@@ -72,6 +72,7 @@ jobs:
           cache-dependency-path: owenest-web/package-lock.json
       - run: npm ci
       - run: npm run lint -- --max-warnings 0
+      - run: npm test
       - run: npm audit --audit-level=high
       - run: npm run build
 
@@ -84,11 +85,19 @@ jobs:
         run: |
           docker build -t owenest-app:ci owenest-app
           docker build -t owenest-web:ci owenest-web
-      - name: Scan images
+      - name: Scan app image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: owenest-app:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Scan web image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: owenest-web:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
