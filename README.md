@@ -12,10 +12,18 @@ Track shared debts with flatmates and friends (rent, bills, trips), plus a priva
 
 ## Local development
 
+PostgreSQL is used everywhere, including local development and tests.
+
 ```bash
+# Database: start only Postgres, exposed on 127.0.0.1:5432
+cd owenest-infra
+docker compose -f docker-compose.yml -f compose.dev.yml up -d db
+# Once: create a dev role and database
+docker compose exec db psql -U owenest -c "CREATE ROLE owenest_dev LOGIN CREATEDB PASSWORD 'change-me';" -c "CREATE DATABASE owenest_dev OWNER owenest_dev;"
+
 # Backend (http://127.0.0.1:8000)
 cd owenest-app
-cp .env.example .env   # set SECRET_KEY, DEBUG=True, remove DATABASE_URL for SQLite
+cp .env.example .env   # set SECRET_KEY, DEBUG=True and the dev password
 uv sync
 uv run python manage.py migrate
 uv run python manage.py runserver
