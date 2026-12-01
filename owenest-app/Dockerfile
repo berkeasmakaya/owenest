@@ -17,7 +17,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
-RUN useradd --create-home owenest && mkdir -p staticfiles && chown -R owenest /app
+RUN useradd --create-home --uid 10001 owenest && mkdir -p staticfiles && chown -R owenest /app
 USER owenest
 
 EXPOSE 8000
