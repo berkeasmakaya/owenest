@@ -1,9 +1,16 @@
 <script setup>
-import { House, User, Wallet } from '@lucide/vue'
+import { onMounted } from 'vue'
+import { Bell, House, User, Wallet } from '@lucide/vue'
+import { useNotifications } from '../../stores/notifications'
+import UiBadge from '../ui/UiBadge.vue'
+
+const notifications = useNotifications()
+onMounted(() => notifications.start())
 
 const tabs = [
   { to: '/', label: 'Gruplar', icon: House, match: (p) => p === '/' || p.startsWith('/nests') },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet, match: (p) => p.startsWith('/ledger') },
+  { to: '/notifications', label: 'Bildirimler', icon: Bell, match: (p) => p.startsWith('/notifications'), badge: true },
   { to: '/profile', label: 'Profil', icon: User, match: (p) => p.startsWith('/profile') },
 ]
 </script>
@@ -25,10 +32,11 @@ const tabs = [
           :aria-current="tab.match($route.path) ? 'page' : undefined"
         >
           <span
-            class="grid h-7 w-14 place-items-center rounded-full transition-colors"
+            class="relative grid h-7 w-14 place-items-center rounded-full transition-colors"
             :class="tab.match($route.path) && 'bg-brand-soft'"
           >
             <component :is="tab.icon" class="size-5" aria-hidden="true" />
+            <UiBadge v-if="tab.badge" :count="notifications.unread" class="absolute -top-1.5 left-1/2 ml-1 ring-2 ring-surface" />
           </span>
           {{ tab.label }}
         </RouterLink>

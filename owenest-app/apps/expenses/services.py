@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 from apps.activity.services import record
 from apps.core.exceptions import Conflict
 from apps.nests.models import Nest
+from apps.notifications.services import notify
 
 from . import balances
 from .allocation import (
@@ -99,6 +100,24 @@ def _write_parts(expense, split):
         item.participants.set(people)
 
 
+def _involved(expense):
+    payer_ids = set(expense.payers.values_list("user_id", flat=True))
+    return payer_ids | set(expense.shares.values_list("user_id", flat=True))
+
+
+def _notify_expense(expense, actor, verb, user_ids, **extra):
+    notify(
+        user_ids,
+        verb,
+        nest=expense.nest,
+        actor=actor,
+        expense_id=expense.pk,
+        title=expense.title,
+        amount=from_minor(expense.amount_minor),
+        **extra,
+    )
+
+
 def _summary(expense):
     return {"title": expense.title, "amount": from_minor(expense.amount_minor), "method": expense.split_method}
 
@@ -131,6 +150,7 @@ def create_expense(nest, actor, data):
     )
     _write_parts(expense, split)
     record(nest, actor, "expense.created", expense.pk, **_summary(expense))
+    _notify_expense(expense, actor, "expense.created", _involved(expense))
     balances.invalidate(nest.pk)
     return expense
 
@@ -151,6 +171,7 @@ def update_expense(expense, actor, data):
         raise _as_validation_error(exc) from exc
 
     before = _summary(expense)
+    before_people = _involved(expense)
     for name in ("title", "category", "note", "date"):
         if name in data:
             setattr(expense, name, data[name])
@@ -163,6 +184,7 @@ def update_expense(expense, actor, data):
     expense.items.all().delete()
     _write_parts(expense, split)
     record(expense.nest, actor, "expense.updated", expense.pk, before=before, after=_summary(expense))
+    _notify_expense(expense, actor, "expense.updated", before_people | _involved(expense))
     balances.invalidate(expense.nest_id)
     return expense
 
@@ -170,6 +192,7 @@ def update_expense(expense, actor, data):
 @transaction.atomic
 def delete_expense(expense, actor):
     _lock_nest(expense.nest_id)
+    _notify_expense(expense, actor, "expense.deleted", _involved(expense))
     record(expense.nest, actor, "expense.deleted", expense.pk, **_summary(expense))
     nest_id = expense.nest_id
     expense.delete()
@@ -206,6 +229,15 @@ def record_settlement(nest, actor, data):
     )
     record(
         nest, actor, "settlement.created", settlement.pk, amount=from_minor(amount), from_user=payer, to_user=receiver
+    )
+    notify(
+        [payer, receiver],
+        "settlement.created",
+        nest=nest,
+        actor=actor,
+        amount=from_minor(amount),
+        from_user=payer,
+        to_user=receiver,
     )
     balances.invalidate(nest.pk)
     return settlement

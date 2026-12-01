@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { ArrowRight, Check, Copy, Share2 } from '@lucide/vue'
+import { ArrowRight, BellRing, Check, Copy, Share2 } from '@lucide/vue'
 import { formatIban, formatMoney } from '../lib/format'
 import { toast } from '../composables/useToast'
 import UiAvatar from './ui/UiAvatar.vue'
@@ -12,7 +12,7 @@ const props = defineProps({
   meId: { type: Number, required: true },
   currency: { type: String, default: 'TRY' },
 })
-const emit = defineEmits(['settle'])
+const emit = defineEmits(['settle', 'remind'])
 
 const iPay = computed(() => props.transfer.from.id === props.meId)
 const iReceive = computed(() => props.transfer.to.id === props.meId)
@@ -66,7 +66,8 @@ function share() {
       </div>
       <UiButton block class="mt-3" @click="emit('settle', transfer)">Ödedim olarak işaretle</UiButton>
     </template>
-    <div v-else-if="iReceive" class="mt-3 flex justify-end">
+    <div v-else-if="iReceive" class="mt-3 flex justify-end gap-2">
+      <UiButton variant="ghost" size="sm" :icon="BellRing" @click="emit('remind', transfer)">Hatırlat</UiButton>
       <UiButton variant="secondary" size="sm" @click="emit('settle', transfer)">Ödemeyi aldım</UiButton>
     </div>
   </article>

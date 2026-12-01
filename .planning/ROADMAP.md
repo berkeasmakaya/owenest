@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: Phase 0-4 done (2026-12-01). Next: Phase 5, background services; Phase 6 is Firebase push.
+Status: Phase 0-5 done (2026-12-01). Next: Phase 6, Firebase push.
 
 ## Goals
 

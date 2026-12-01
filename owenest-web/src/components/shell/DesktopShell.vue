@@ -1,6 +1,8 @@
 <script setup>
 import { onMounted } from 'vue'
-import { House, Moon, Plus, Sun, SunMoon, Tent, Wallet } from '@lucide/vue'
+import { Bell, House, Moon, Plus, Sun, SunMoon, Tent, Wallet } from '@lucide/vue'
+import { useNotifications } from '../../stores/notifications'
+import UiBadge from '../ui/UiBadge.vue'
 import { useAuth } from '../../stores/auth'
 import { useNests } from '../../stores/nests'
 import { theme } from '../../composables/useTheme'
@@ -12,11 +14,16 @@ import UiSkeleton from '../ui/UiSkeleton.vue'
 const auth = useAuth()
 const nests = useNests()
 const loadNests = () => nests.load().catch(() => {})
-onMounted(loadNests)
+const notifications = useNotifications()
+onMounted(() => {
+  loadNests()
+  notifications.start()
+})
 
 const nav = [
   { to: '/', label: 'Genel bakış', icon: House },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet },
+  { to: '/notifications', label: 'Bildirimler', icon: Bell, badge: true },
 ]
 const themes = { system: SunMoon, light: Sun, dark: Moon }
 const themeLabels = { system: 'Tema: sistem', light: 'Tema: açık', dark: 'Tema: koyu' }
@@ -43,6 +50,7 @@ const linkBase = 'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] trans
           :class="[linkBase, $route.path === item.to ? 'bg-surface-2 font-medium text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink']"
         >
           <component :is="item.icon" class="size-[18px]" aria-hidden="true" />{{ item.label }}
+          <UiBadge v-if="item.badge" :count="notifications.unread" class="ml-auto" />
         </RouterLink>
       </nav>
 

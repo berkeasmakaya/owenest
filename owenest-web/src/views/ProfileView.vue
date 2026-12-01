@@ -4,12 +4,14 @@ import { useRouter } from 'vue-router'
 import { LogOut, Monitor, Moon, Sun } from '@lucide/vue'
 import { useAuth } from '../stores/auth'
 import { useNests } from '../stores/nests'
+import { useNotifications } from '../stores/notifications'
 import { errorText } from '../lib/api'
 import { formatIban, isValidIban } from '../lib/format'
 import { theme } from '../composables/useTheme'
 import { toast } from '../composables/useToast'
 import { confirm } from '../composables/useConfirm'
 import PageHeader from '../components/PageHeader.vue'
+import NotificationSettings from '../components/NotificationSettings.vue'
 import SettingsSection from '../components/SettingsSection.vue'
 import UiAvatar from '../components/ui/UiAvatar.vue'
 import UiButton from '../components/ui/UiButton.vue'
@@ -80,6 +82,7 @@ async function logout() {
   if (!(await confirm({ title: 'Çıkış yapılsın mı?', body: 'Tekrar girmek için şifreni kullanman gerekecek.', action: 'Çıkış yap' }))) return
   await auth.logout()
   nests.reset()
+  useNotifications().stop()
   router.replace('/login')
 }
 </script>
@@ -135,6 +138,10 @@ async function logout() {
           <UiButton type="submit" :loading="busy.password" :disabled="!password.current_password || !password.new_password">Şifreyi değiştir</UiButton>
         </div>
       </form>
+    </SettingsSection>
+
+    <SettingsSection title="Bildirimler" description="Hangi gelişmelerden haberdar olmak istediğini seç.">
+      <NotificationSettings />
     </SettingsSection>
 
     <SettingsSection title="Görünüm" description="Açık, koyu ya da cihazının ayarı.">

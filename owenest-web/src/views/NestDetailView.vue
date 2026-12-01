@@ -6,6 +6,7 @@ import { categories } from '../lib/categories'
 import { useAuth } from '../stores/auth'
 import { useNests } from '../stores/nests'
 import { useBreakpoint } from '../composables/useBreakpoint'
+import { toast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
 import TransferCard from '../components/TransferCard.vue'
 import ActivityFeed from '../components/nest/ActivityFeed.vue'
@@ -15,6 +16,7 @@ import ExpenseRows from '../components/nest/ExpenseRows.vue'
 import InvitePanel from '../components/nest/InvitePanel.vue'
 import MembersPanel from '../components/nest/MembersPanel.vue'
 import NestSettingsOverlay from '../components/nest/NestSettingsOverlay.vue'
+import RecurringList from '../components/nest/RecurringList.vue'
 import SettleOverlay from '../components/nest/SettleOverlay.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
@@ -39,6 +41,7 @@ const loadError = ref('')
 const category = ref('')
 const tab = ref('expenses')
 const activity = ref(null)
+const recurring = ref(null)
 
 const composer = ref({ open: false, expense: null })
 const detail = ref({ open: false, expense: null })
@@ -81,6 +84,16 @@ async function load() {
 async function refresh() {
   await Promise.all([load(), nests.load({ force: true }).catch(() => {})])
   activity.value?.refresh()
+  recurring.value?.load()
+}
+
+async function remind(t) {
+  try {
+    await api(`${base()}/remind/`, { method: 'POST', body: { user: t.from.id } })
+    toast(`${t.from.label} kişisine hatırlatma gönderildi`, { tone: 'success' })
+  } catch (err) {
+    toast(errorText(err), { tone: 'error' })
+  }
 }
 
 function newExpense() {
@@ -155,7 +168,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </section>
 
         <div v-if="isDesktop || tab === 'balances'" class="space-y-3">
-          <TransferCard v-for="(t, i) in myTransfers" :key="`m${i}`" :transfer="t" :me-id="me" :currency="nest.currency" @settle="openSettle" />
+          <TransferCard v-for="(t, i) in myTransfers" :key="`m${i}`" :transfer="t" :me-id="me" :currency="nest.currency" @settle="openSettle" @remind="remind" />
           <template v-if="otherTransfers.length">
             <h2 class="px-1 pt-2 text-sm font-medium text-ink-2">Diğer ödemeler</h2>
             <TransferCard v-for="(t, i) in otherTransfers" :key="`o${i}`" :transfer="t" :me-id="me" :currency="nest.currency" />
@@ -175,6 +188,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
 
         <template v-if="tab === 'expenses' || (isDesktop && tab === 'balances')">
+          <RecurringList ref="recurring" :nest="nest" :me-id="me" />
           <ExpenseRows v-if="expenses.length" :expenses="expenses" :nest="nest" :me-id="me" @open="openExpense" />
           <div v-else class="rounded-2xl border border-dashed border-line bg-surface">
             <UiEmpty

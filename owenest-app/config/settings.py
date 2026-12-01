@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TESTING = "test" in sys.argv
@@ -36,6 +37,8 @@ INSTALLED_APPS = [
     "apps.expenses",
     "apps.ledger",
     "apps.activity",
+    "apps.notifications",
+    "apps.recurring",
 ]
 
 MIDDLEWARE = [
@@ -91,6 +94,25 @@ CACHES = {
         if TESTING
         else {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
     )
+}
+
+CELERY_BROKER_URL = REDIS_URL.rsplit("/", 1)[0] + "/1"
+CELERY_TASK_ALWAYS_EAGER = TESTING
+CELERY_TASK_EAGER_PROPAGATES = TESTING
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_TIME_LIMIT = 120
+CELERY_TASK_SOFT_TIME_LIMIT = 100
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TIMEZONE = "Europe/Istanbul"
+CELERY_BEAT_SCHEDULE = {
+    "recurring-expenses": {"task": "apps.recurring.tasks.run_due", "schedule": crontab(hour=6, minute=0)},
+    "debt-reminders": {
+        "task": "apps.notifications.tasks.weekly_debt_reminders",
+        "schedule": crontab(hour=10, minute=0, day_of_week=1),
+    },
 }
 
 AUTH_USER_MODEL = "accounts.User"

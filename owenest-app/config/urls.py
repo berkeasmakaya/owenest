@@ -11,6 +11,8 @@ api_v1 = [
     path("", include("apps.expenses.urls")),
     path("", include("apps.activity.urls")),
     path("ledger/", include("apps.ledger.urls")),
+    path("notifications/", include("apps.notifications.urls")),
+    path("", include("apps.recurring.urls")),
 ]
 
 urlpatterns = [

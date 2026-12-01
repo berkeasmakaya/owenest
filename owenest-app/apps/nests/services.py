@@ -1,9 +1,12 @@
+from django.core.cache import cache
 from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.activity.services import record
 from apps.expenses import balances
+from apps.expenses.allocation import simplify_debts
 from apps.expenses.money import from_minor
+from apps.notifications.services import notify
 
 from .models import Membership, Nest
 
@@ -72,3 +75,23 @@ def delete_nest(nest):
             {"non_field_errors": ["Açık borçlar varken grup silinemez; önce hesaplaşın ya da arşivleyin."]}
         )
     nest.delete()
+
+
+def join(nest, user):
+    membership, created = Membership.objects.get_or_create(nest=nest, user=user)
+    if created:
+        others = nest.memberships.exclude(user=user).values_list("user_id", flat=True)
+        notify(list(others), "member.joined", nest=nest, actor=user)
+    return membership
+
+
+def nudge(nest, actor, debtor_id):
+    """Creditor reminds one debtor; at most once a day per pair."""
+    if debtor_id == actor.pk or not nest.memberships.filter(user_id=debtor_id).exists():
+        raise ValidationError({"user": ["Bu kişi grubun üyesi değil."]})
+    owed = sum(a for d, c, a in simplify_debts(balances.get_net(nest.pk)) if d == debtor_id and c == actor.pk)
+    if not owed:
+        raise ValidationError({"user": ["Bu kişinin sana ödemesi gereken bir tutar görünmüyor."]})
+    if not cache.add(f"nudge:{nest.pk}:{actor.pk}:{debtor_id}", 1, 60 * 60 * 24):
+        raise ValidationError({"user": ["Bugün bu kişiye zaten hatırlatma gönderdin."]})
+    notify([debtor_id], "reminder.nudge", nest=nest, actor=actor, amount=from_minor(owed), currency=nest.currency)

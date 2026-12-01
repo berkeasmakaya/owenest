@@ -69,7 +69,7 @@ class NestViewSet(viewsets.ModelViewSet):
         nest = Nest.objects.filter(invite_code=data.validated_data["invite_code"].strip(), is_archived=False).first()
         if nest is None:
             raise NotFound("Davet kodu geçersiz.")
-        Membership.objects.get_or_create(nest=nest, user=request.user)
+        services.join(nest, request.user)
         return Response(NestSerializer(self.get_queryset().get(pk=nest.pk)).data, status=status.HTTP_200_OK)
 
     @extend_schema(request=None, responses={200: None})
@@ -103,6 +103,14 @@ class NestViewSet(viewsets.ModelViewSet):
         data = MemberActionSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         services.transfer_ownership(self.get_object(), request.user, data.validated_data["user"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(request=MemberActionSerializer, responses={204: None})
+    @action(detail=True, methods=["post"])
+    def remind(self, request, pk=None):
+        data = MemberActionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.nudge(self.get_object(), request.user, data.validated_data["user"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(responses={200: None})

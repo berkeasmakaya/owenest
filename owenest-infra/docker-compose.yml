@@ -35,6 +35,7 @@ services:
   app:
     <<: *hardening
     build: ../owenest-app
+    image: owenest-app
     env_file: .env
     environment:
       POSTGRES_HOST: db
@@ -55,6 +56,46 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+
+  worker:
+    <<: *hardening
+    image: owenest-app
+    command: ["celery", "-A", "config", "worker", "-l", "warning", "--concurrency", "2"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/owenest
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *hardening
+    image: owenest-app
+    command: ["celery", "-A", "config", "beat", "-l", "warning", "--schedule", "/tmp/celerybeat-schedule"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/owenest
+    cap_drop: [ALL]
+    depends_on:
+      app:
         condition: service_healthy
 
   web:
