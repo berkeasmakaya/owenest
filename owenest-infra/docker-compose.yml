@@ -64,6 +64,7 @@ services:
   worker:
     <<: *hardening
     image: owenest-app
+    pull_policy: never
     command: ["celery", "-A", "config", "worker", "-l", "warning", "--concurrency", "2"]
     env_file: .env
     environment:
@@ -90,6 +91,7 @@ services:
   scheduler:
     <<: *hardening
     image: owenest-app
+    pull_policy: never
     command: ["celery", "-A", "config", "beat", "-l", "warning", "--schedule", "/tmp/celerybeat-schedule"]
     env_file: .env
     environment:
