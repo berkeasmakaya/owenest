@@ -18,7 +18,7 @@ const push = ref('checking')
 const pushBusy = ref(false)
 const pushNotes = {
   insecure: 'Anlık bildirimler güvenli (HTTPS) bağlantı gerektirir.',
-  'ios-install': 'iPhone’da önce Safari’den Paylaş → Ana Ekrana Ekle ile uygulamayı yükle, oradan aç.',
+  'ios-install': 'iPhone’da önce yukarıdaki adımlarla uygulamayı ana ekrana ekle, sonra simgeden aç.',
   unsupported: 'Bu tarayıcı anlık bildirimleri desteklemiyor.',
   'off-server': 'Anlık bildirimler henüz bu sunucuda etkin değil.',
   denied: 'Bildirim izni reddedilmiş. Tarayıcı ya da telefon ayarlarından izin verip sayfayı yenile.',

@@ -11,6 +11,7 @@ import { theme } from '../composables/useTheme'
 import { toast } from '../composables/useToast'
 import { confirm } from '../composables/useConfirm'
 import PageHeader from '../components/PageHeader.vue'
+import InstallGuide from '../components/InstallGuide.vue'
 import NotificationSettings from '../components/NotificationSettings.vue'
 import SettingsSection from '../components/SettingsSection.vue'
 import UiAvatar from '../components/ui/UiAvatar.vue'
@@ -138,6 +139,10 @@ async function logout() {
           <UiButton type="submit" :loading="busy.password" :disabled="!password.current_password || !password.new_password">Şifreyi değiştir</UiButton>
         </div>
       </form>
+    </SettingsSection>
+
+    <SettingsSection id="yukle" title="Uygulamayı yükle" description="Ana ekrandan tek dokunuşla aç; telefonda anlık bildirimler için gerekli.">
+      <InstallGuide />
     </SettingsSection>
 
     <SettingsSection title="Bildirimler" description="Hangi gelişmelerden haberdar olmak istediğini seç.">
