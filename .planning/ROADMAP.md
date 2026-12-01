@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: Phase 0-5 done (2026-12-01). Next: Phase 6, Firebase push.
+Status: Phase 0-6 done (2026-12-02). Next: Phase 7, production.
 
 ## Goals
 
@@ -130,11 +130,27 @@ Each phase ships working, tested software and ends with a short review.
 - Owner request (2026-12-01): push notifications via Firebase Cloud Messaging, as its own phase.
 - Phase 5 builds the notification model and delivery queue; Phase 6 adds FCM as a delivery channel, so in-app notifications work without Firebase.
 - Owner provides: a Firebase project, the web app config (public), a Web Push VAPID key (public) and a service account JSON (secret, server only, never in git).
-- Server sends with `firebase-admin` from the Celery worker; invalid tokens are removed on send errors.
-- Frontend: Firebase JS SDK bundled (no CDN); messaging handled in the existing PWA service worker.
+- Server sends through the FCM HTTP v1 API with `google-auth` from the Celery worker (lighter than `firebase-admin`); invalid tokens are removed on send errors.
+- Frontend: only `@firebase/app` and `@firebase/messaging`, bundled and lazy-loaded (the `firebase` umbrella package pulls Firestore and vulnerable gRPC); push handled in our own injectManifest service worker.
+- Done 2026-12-02: verified FCM auth and delivery (200) to a registered Chrome device; in-app install guide per platform.
 - CSP `connect-src` gains only the FCM and Firebase Installations endpoints.
 - iOS: web push works only for the PWA added to the home screen (iOS 16.4+); the UI explains this.
 - Payloads carry no amounts or IBANs; the app shows details after opening.
+
+### Phase 7 plan (production)
+
+Work that needs nothing from the owner comes first:
+
+1. `compose.prod.yml`: images from GHCR, no dev ports, resource limits, log rotation.
+2. TLS: nginx on 443 with Let's Encrypt (certbot webroot, auto renew), HTTP to HTTPS redirect, HSTS, `HTTPS=True`.
+3. CI/CD: build and scan images, push to GHCR on `main`; deploy job over SSH runs migrations and a health-checked restart; rollback by previous image tag.
+4. Backups: nightly `pg_dump`, encrypted with `age`, copied off-site, 14 daily + 6 monthly kept; restore script and a tested restore drill.
+5. Server hardening runbook: non-root deploy user, SSH keys only, ufw (22/80/443), unattended security upgrades, fail2ban, Docker log limits.
+6. Staging: same VPS, separate compose project and subdomain, own database.
+7. Monitoring: container health checks, an external uptime check, optional Sentry EU.
+8. Security review before launch: headers, CSP, cookies, rate limits, admin path, secrets handling.
+
+Owner decisions needed: VPS provider and region, domain name, off-site backup storage, uptime check service.
 
 ## Decisions (2026-11-30)
 
