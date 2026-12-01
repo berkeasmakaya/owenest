@@ -52,7 +52,9 @@ class DeviceApiTests(TestCase):
         self.assertIsNone(push._client())
 
     def test_push_config(self):
-        self.assertEqual(client_for(self.ali).get("/api/v1/notifications/push-config/").json(), {"enabled": False})
+        with override_settings(FIREBASE_VAPID_KEY=""):
+            body = client_for(self.ali).get("/api/v1/notifications/push-config/").json()
+        self.assertEqual(body, {"enabled": False})
         with override_settings(FIREBASE_WEB=WEB, FIREBASE_VAPID_KEY="v"):
             body = client_for(self.ali).get("/api/v1/notifications/push-config/").json()
         self.assertEqual(body, {"enabled": True, "firebase": WEB, "vapidKey": "v"})
