@@ -1,6 +1,6 @@
 <script setup>
 import { copyText } from '../../lib/clipboard'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, useId } from 'vue'
 import { ArrowRight, Check, Copy } from '@lucide/vue'
 import { api, errorText, newIdempotencyKey } from '../../lib/api'
 import { formatIban, formatMoney, parseAmount } from '../../lib/format'
@@ -9,6 +9,8 @@ import UiAvatar from '../ui/UiAvatar.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiInput from '../ui/UiInput.vue'
 import UiOverlay from '../ui/UiOverlay.vue'
+
+const formId = useId()
 
 const open = defineModel('open', { type: Boolean, default: false })
 const props = defineProps({
@@ -37,9 +39,13 @@ watch(open, (value) => {
 })
 
 async function copyIban() {
-  await copyText(props.transfer.to.iban).catch(() => toast('Kopyalanamadı, IBAN’ı elle seç.', { tone: 'error' }))
-  copied.value = true
-  setTimeout(() => (copied.value = false), 1600)
+  try {
+    await copyText(props.transfer.to.iban)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1600)
+  } catch {
+    toast('Kopyalanamadı, IBAN’ı elle seç.', { tone: 'error' })
+  }
 }
 
 async function save() {
@@ -65,7 +71,7 @@ async function save() {
 
 <template>
   <UiOverlay v-model:open="open" :title="iPay ? 'Ödemeni kaydet' : 'Gelen ödemeyi kaydet'" description="Para bankadan gönderildikten sonra kaydet; bakiye buna göre güncellenir.">
-    <form v-if="transfer" id="settle-form" class="space-y-5 pt-1" @submit.prevent="save">
+    <form v-if="transfer" :id="formId" class="space-y-5 pt-1" @submit.prevent="save">
       <div class="flex items-center gap-3 rounded-xl bg-surface-2 p-3.5">
         <UiAvatar :name="transfer.from.label" :seed="transfer.from.id" />
         <span class="font-medium">{{ iPay ? 'Sen' : transfer.from.label }}</span>
@@ -95,7 +101,7 @@ async function save() {
       <p v-if="error" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ error }}</p>
     </form>
     <template #footer>
-      <UiButton type="submit" form="settle-form" block size="lg" :loading="busy" :disabled="!amount || tooMuch">
+      <UiButton type="submit" :form="formId" block size="lg" :loading="busy" :disabled="!amount || tooMuch">
         {{ iPay ? 'Ödedim' : 'Ödemeyi aldım' }}<template v-if="amount"> · {{ formatMoney(amount, nest.currency) }}</template>
       </UiButton>
     </template>

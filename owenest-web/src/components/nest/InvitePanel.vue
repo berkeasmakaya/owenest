@@ -24,9 +24,13 @@ const qr = computed(() => {
 })
 
 async function copy() {
-  await copyText(link.value).catch(() => toast('Kopyalanamadı, linki elle seç.', { tone: 'error' }))
-  copied.value = true
-  setTimeout(() => (copied.value = false), 1600)
+  try {
+    await copyText(link.value)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1600)
+  } catch {
+    toast('Kopyalanamadı, linki elle seç.', { tone: 'error' })
+  }
 }
 function share() {
   navigator.share({ title: `${props.nest.name} · OweNest`, text: `${props.nest.name} grubuna katıl:`, url: link.value }).catch(() => {})

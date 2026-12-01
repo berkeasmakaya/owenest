@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, useId } from 'vue'
 import { Trash2 } from '@lucide/vue'
 import { api, errorText } from '../../lib/api'
 import { formatMoney, parseAmount } from '../../lib/format'
@@ -11,6 +11,8 @@ import UiInput from '../ui/UiInput.vue'
 import UiOverlay from '../ui/UiOverlay.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
+
+const formId = useId()
 
 const open = defineModel('open', { type: Boolean, default: false })
 const props = defineProps({
@@ -82,7 +84,7 @@ async function remove() {
 
 <template>
   <UiOverlay v-model:open="open" :title="transaction ? 'Kaydı düzenle' : 'Kayıt ekle'" description="Sadece sen görürsün.">
-    <form id="tx-composer" class="space-y-5 pt-1" @submit.prevent="save">
+    <form :id="formId" class="space-y-5 pt-1" @submit.prevent="save">
       <UiSegmented v-model="form.kind" label="Tür" :options="kinds" />
       <div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
         <UiInput
@@ -120,7 +122,7 @@ async function remove() {
     <template #footer>
       <div class="flex gap-2">
         <UiButton v-if="transaction" variant="ghost" :icon="Trash2" class="text-neg hover:text-neg" @click="remove">Sil</UiButton>
-        <UiButton type="submit" form="tx-composer" class="flex-1" size="lg" :loading="busy" :disabled="!amount">
+        <UiButton type="submit" :form="formId" class="flex-1" size="lg" :loading="busy" :disabled="!amount">
           Kaydet<template v-if="amount"> · {{ formatMoney(amount, form.currency) }}</template>
         </UiButton>
       </div>

@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref, watch, useId } from 'vue'
 import { api, errorText } from '../../lib/api'
 import { parseAmount } from '../../lib/format'
 import { expenseCategories } from '../../lib/ledgerCategories'
@@ -7,6 +7,8 @@ import { toast } from '../../composables/useToast'
 import UiButton from '../ui/UiButton.vue'
 import UiInput from '../ui/UiInput.vue'
 import UiOverlay from '../ui/UiOverlay.vue'
+
+const formId = useId()
 
 const open = defineModel('open', { type: Boolean, default: false })
 const props = defineProps({
@@ -51,7 +53,7 @@ async function save() {
 
 <template>
   <UiOverlay v-model:open="open" title="Aylık bütçe" :description="`Her ay için geçerli limitler (${currency}). Boş bırakılan kategoride limit yok.`">
-    <form id="budget-form" class="space-y-5 pt-1" @submit.prevent="save">
+    <form :id="formId" class="space-y-5 pt-1" @submit.prevent="save">
       <UiInput v-model="values['']" label="Toplam aylık bütçe" inputmode="decimal" placeholder="Limit yok" :suffix="symbol(currency)" class="text-lg font-semibold" />
       <div>
         <p class="mb-2 text-sm font-medium text-ink-2">Kategori limitleri</p>
@@ -72,7 +74,7 @@ async function save() {
       <p v-if="error" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ error }}</p>
     </form>
     <template #footer>
-      <UiButton type="submit" form="budget-form" block size="lg" :loading="busy">Bütçeyi kaydet</UiButton>
+      <UiButton type="submit" :form="formId" block size="lg" :loading="busy">Bütçeyi kaydet</UiButton>
     </template>
   </UiOverlay>
 </template>

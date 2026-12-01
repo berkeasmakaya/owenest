@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, useId } from 'vue'
 import { ChevronDown, Minus, Plus, Trash2 } from '@lucide/vue'
 import { api, errorText, newIdempotencyKey } from '../../lib/api'
 import { categories } from '../../lib/categories'
@@ -13,6 +13,8 @@ import UiOverlay from '../ui/UiOverlay.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import MemberChip from './MemberChip.vue'
+
+const formId = useId()
 
 const open = defineModel('open', { type: Boolean, default: false })
 const props = defineProps({
@@ -198,7 +200,7 @@ async function save() {
 
 <template>
   <UiOverlay v-model:open="open" :title="expense ? 'Harcamayı düzenle' : 'Harcama ekle'" width="40rem">
-    <form id="expense-composer" class="space-y-6 pt-1" novalidate @submit.prevent="save">
+    <form :id="formId" class="space-y-6 pt-1" novalidate @submit.prevent="save">
       <!-- Basics -->
       <div class="space-y-4">
         <UiInput v-model="form.title" label="Ne için?" placeholder="Örn. Kasım elektrik" maxlength="120" required />
@@ -426,7 +428,7 @@ async function save() {
     <template #footer>
       <p v-if="error" role="alert" class="mb-3 rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ error }}</p>
       <p v-else-if="preview.error && (form.amount || form.method === 'itemized')" class="mb-3 text-sm text-neg">{{ preview.error }}</p>
-      <UiButton type="submit" form="expense-composer" block size="lg" :loading="busy" :disabled="!canSave">
+      <UiButton type="submit" :form="formId" block size="lg" :loading="busy" :disabled="!canSave">
         {{ expense ? 'Değişiklikleri kaydet' : 'Kaydet' }}<template v-if="total"> · {{ formatMoney(total / 100, nest.currency) }}</template>
       </UiButton>
     </template>
