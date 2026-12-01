@@ -354,3 +354,18 @@ One BrandMark component: a 9px-radius Ledger Blue tile with a Ledger Blue Ink ho
 - **Don't** use hard offset shadows or a third elevation level.
 - **Don't** load fonts, icons or styles from a CDN; everything is self-hosted under a strict CSP.
 - **Don't** break content into many separate floating cards where a divided list would do.
+
+## Data Visualization
+
+Charts use two categorical series, validated with the dataviz palette script (CVD and normal-vision separation pass in both themes):
+
+| Token | Light | Dark | Meaning |
+|---|---|---|---|
+| `--series-own` | `#3550dc` | `#7b90ff` | Your own spending |
+| `--series-group` | `#f2a600` | `#d28e05` | Your share of group expenses |
+
+- Green and coral stay reserved for money direction and status; charts never reuse them as series colors.
+- Bars are 12px tall with a 2px surface gap between stacked segments and a rounded data end; the budget is a 2px ink tick.
+- The cumulative line is 2px with a 10% area wash, an end dot with a surface ring, and a crosshair tooltip on hover and arrow keys.
+- Every chart has a legend for two or more series, values printed as text, and a screen-reader table.
+- Budget meters change fill by usage: brand under 80%, warn from 80%, coral with an icon over 100%.

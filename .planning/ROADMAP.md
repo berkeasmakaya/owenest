@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: Phase 0-3 done (2026-11-30). Next: Phase 4, personal ledger.
+Status: Phase 0-4 done (2026-12-01). Next: Phase 5, background services.
 
 ## Goals
 

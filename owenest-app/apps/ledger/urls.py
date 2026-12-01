@@ -1,8 +1,14 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from .views import TransactionViewSet
+from . import views
 
 router = SimpleRouter(use_regex_path=False)
-router.register("transactions", TransactionViewSet, basename="transaction")
+router.register("transactions", views.TransactionViewSet, basename="transaction")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("overview/", views.overview),
+    path("group-shares/", views.shares),
+    path("budgets/", views.set_budgets),
+    *router.urls,
+]

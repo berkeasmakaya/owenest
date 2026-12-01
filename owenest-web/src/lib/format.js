@@ -11,17 +11,22 @@ export function formatMoney(value, currency = 'TRY', { sign = false } = {}) {
   return moneyFormatters.get(key).format(Number(value))
 }
 
-// Accepts "1.250,40", "1250,4" or "1250.40"; returns "1250.40" or null.
+// Accepts "1.250,40", "45.000", "1250,4" or "1250.40"; returns "1250.40" or null.
 export function parseAmount(input) {
-  const raw = String(input ?? '').replace(/\s|₺/g, '')
+  const raw = String(input ?? '').replace(/[\s₺€$£]/g, '')
   if (!raw) return null
-  const lastComma = raw.lastIndexOf(',')
-  const lastDot = raw.lastIndexOf('.')
-  let normalized = raw
-  if (lastComma > lastDot) normalized = raw.replace(/\./g, '').replace(',', '.')
-  else if (lastDot > lastComma && raw.split('.').length > 2) normalized = raw.replace(/\.(?=.*\.)/g, '')
-  else normalized = raw.replace(/,/g, '')
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null
+  let normalized
+  if (raw.includes(',')) {
+    // Turkish style: dots group thousands, comma is the decimal mark.
+    if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(raw)) return null
+    normalized = raw.replace(/\./g, '').replace(',', '.')
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
+    // "45.000" or "1.250.000": dots are thousands separators.
+    normalized = raw.replace(/\./g, '')
+  } else {
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return null
+    normalized = raw
+  }
   const value = Number(normalized)
   return value > 0 ? value.toFixed(2) : null
 }

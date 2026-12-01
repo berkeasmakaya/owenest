@@ -201,6 +201,7 @@ async function save() {
             placeholder="0,00"
             :suffix="nest.currency"
             class="text-lg font-semibold"
+            :error="form.amount && total === null ? 'Geçerli bir tutar gir, örn. 1.250,50' : ''"
           />
           <div v-else>
             <p class="mb-1.5 text-sm font-medium text-ink-2">Tutar</p>
