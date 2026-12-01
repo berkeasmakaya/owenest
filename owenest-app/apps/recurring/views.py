@@ -16,7 +16,7 @@ TEMPLATE_KEYS = {"amount", "category", "payers", "split", "note"}
 class RecurringSerializer(serializers.ModelSerializer):
     created_by = MemberSerializer(read_only=True)
     template = serializers.JSONField()
-    day_of_month = serializers.IntegerField(min_value=1, max_value=28)
+    day_of_month = serializers.IntegerField(min_value=1, max_value=31)
 
     class Meta:
         model = RecurringExpense

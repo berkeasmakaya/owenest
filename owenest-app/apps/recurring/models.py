@@ -8,14 +8,18 @@ from django.db import models
 from apps.nests.models import Nest
 
 
-def next_occurrence(day, after):
-    """First date with this day-of-month strictly after `after`."""
-    year, month = after.year, after.month
-    if after.day >= day:
-        month += 1
-        if month == 13:
-            year, month = year + 1, 1
+def _on_day(year, month, day):
+    """The day in that month, or its last day when the month is shorter."""
     return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def next_occurrence(day, after):
+    """First run date strictly after `after` for a day-of-month (1-31)."""
+    candidate = _on_day(after.year, after.month, day)
+    if candidate > after:
+        return candidate
+    year, month = (after.year + 1, 1) if after.month == 12 else (after.year, after.month + 1)
+    return _on_day(year, month, day)
 
 
 class RecurringExpense(models.Model):
@@ -24,7 +28,7 @@ class RecurringExpense(models.Model):
     title = models.CharField(max_length=120)
     # Same shape as the expense API input: amount, category, payers, split, note.
     template = models.JSONField()
-    day_of_month = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(28)])
+    day_of_month = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(31)])
     next_run = models.DateField()
     active = models.BooleanField(default=True)
     last_error = models.CharField(max_length=300, blank=True)

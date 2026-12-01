@@ -16,6 +16,27 @@ class NextOccurrenceTests(TestCase):
         self.assertEqual(next_occurrence(15, date(2026, 12, 1)), date(2026, 12, 15))
         self.assertEqual(next_occurrence(28, date(2027, 1, 31)), date(2027, 2, 28))
 
+    def test_day_31_follows_month_length(self):
+        runs, day = [], date(2026, 12, 31)
+        for _ in range(4):
+            day = next_occurrence(31, day)
+            runs.append(day)
+        self.assertEqual(runs, [date(2027, 1, 31), date(2027, 2, 28), date(2027, 3, 31), date(2027, 4, 30)])
+
+    def test_leap_year_february(self):
+        self.assertEqual(next_occurrence(30, date(2028, 1, 30)), date(2028, 2, 29))
+        self.assertEqual(next_occurrence(29, date(2027, 1, 29)), date(2027, 2, 28))
+        self.assertEqual(next_occurrence(29, date(2027, 2, 28)), date(2027, 3, 29))
+
+    def test_never_returns_same_or_past_day(self):
+        start = date(2027, 1, 1)
+        for day in range(1, 32):
+            current = start
+            for _ in range(30):
+                following = next_occurrence(day, current)
+                self.assertGreater(following, current)
+                current = following
+
 
 class RecurringTests(TestCase):
     def setUp(self):
@@ -46,6 +67,16 @@ class RecurringTests(TestCase):
         self.assertEqual(r.next_run, date(2026, 12, 1))
         self.assertEqual(run_one(r.pk, today=date(2026, 11, 3)), 0)  # not due again
         self.assertTrue(Notification.objects.filter(user=self.ali, verb="recurring.created").exists())
+
+    def test_end_of_month_runs_in_short_months(self):
+        self.create(day_of_month=31)
+        r = RecurringExpense.objects.get()
+        r.next_run = date(2027, 2, 28)
+        r.save()
+        self.assertEqual(run_one(r.pk, today=date(2027, 2, 28)), 1)
+        self.assertEqual(Expense.objects.get().date, date(2027, 2, 28))
+        r.refresh_from_db()
+        self.assertEqual(r.next_run, date(2027, 3, 31))
 
     def test_catches_up_missed_months_with_a_cap(self):
         self.create()

@@ -103,7 +103,7 @@ const people = computed(() => {
 const nameOf = (id) => (id === props.meId ? 'Sen' : (people.value.find((m) => m.id === id)?.label ?? '?'))
 
 const preview = computed(() => previewSplit(form))
-const repeatDay = computed(() => Math.min(Number(form.date?.slice(8, 10)) || 1, 28))
+const repeatDay = computed(() => Number(form.date?.slice(8, 10)) || 1)
 const total = computed(() => preview.value.total ?? null)
 const payerCheck = computed(() => {
   if (!form.multiPayer || total.value === null) return { ok: true }
@@ -411,7 +411,7 @@ async function save() {
         v-if="!expense"
         v-model="form.repeat"
         label="Her ay tekrarla"
-        :description="`Her ayın ${repeatDay}. günü bu harcama otomatik eklenir${Number(form.date?.slice(8, 10)) > 28 ? ' (ay sonu için 28 seçildi)' : ''}. Kira ve faturalar için.`"
+        :description="`Her ayın ${repeatDay}. günü otomatik eklenir${repeatDay > 28 ? '; daha kısa aylarda ayın son günü' : ''}. Kira ve faturalar için.`"
         class="rounded-xl border border-line px-3.5"
       />
 

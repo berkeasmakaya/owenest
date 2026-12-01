@@ -53,3 +53,10 @@ export function isValidIban(value) {
   for (const d of digits) rest = (rest * 10 + Number(d)) % 97
   return rest === 1
 }
+
+// Turkish possessive suffix for a day number: 1'i, 2'si, 3'ü, 6'sı, 30'u.
+export function dayWithSuffix(n) {
+  const tens = { 10: "'u", 20: "'si", 30: "'u" }
+  const ones = { 1: "'i", 2: "'si", 3: "'ü", 4: "'ü", 5: "'i", 6: "'sı", 7: "'si", 8: "'i", 9: "'u" }
+  return `${n}${n % 10 === 0 ? tens[n] : ones[n % 10]}`
+}

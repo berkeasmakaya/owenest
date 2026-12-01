@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { Pause, Play, Repeat, Trash2 } from '@lucide/vue'
 import { api, errorText } from '../../lib/api'
-import { formatDate, formatMoney } from '../../lib/format'
+import { dayWithSuffix, formatDate, formatMoney } from '../../lib/format'
 import { confirm } from '../../composables/useConfirm'
 import { toast } from '../../composables/useToast'
 
@@ -45,7 +45,10 @@ defineExpose({ load })
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium" :class="!r.active && 'text-ink-3'">{{ r.title }} · {{ formatMoney(total(r), nest.currency) }}</p>
           <p class="text-sm" :class="r.active ? 'text-ink-3' : 'text-neg'">
-            <template v-if="r.active">Her ayın {{ r.day_of_month }}'i · sıradaki {{ formatDate(r.next_run, { day: 'numeric', month: 'long' }) }}</template>
+            <template v-if="r.active">
+              Her ayın {{ dayWithSuffix(r.day_of_month) }}<template v-if="r.day_of_month > 28"> (kısa aylarda son gün)</template>
+              · sıradaki {{ formatDate(r.next_run, { day: 'numeric', month: 'long' }) }}
+            </template>
             <template v-else>Durduruldu<template v-if="r.last_error">: {{ r.last_error }}</template></template>
           </p>
         </div>
