@@ -1,6 +1,6 @@
 # OweNest Roadmap
 
-Status: Phase 0-4 done (2026-12-01). Next: Phase 5, background services.
+Status: Phase 0-4 done (2026-12-01). Next: Phase 5, background services; Phase 6 is Firebase push.
 
 ## Goals
 
@@ -120,9 +120,21 @@ Each phase ships working, tested software and ends with a short review.
 | 2 | Design system | PRODUCT.md, DESIGN.md, tokens, fonts, mobile and desktop shells, auth screens |
 | 3 | Groups and expenses UI | nest screens, expense composer, expense detail, settle-up, invite links/QR |
 | 4 | Personal ledger | transactions, categories, budgets, charts, own group shares in the ledger |
-| 5 | Background services | Redis, Celery worker/beat, recurring rent, reminders, web push, email |
-| 6 | Production | prod compose, TLS, nginx hardening, backups, CI/CD, staging, security review |
-| 7 | Polish | accessibility and performance audits, offline mode, final UX pass |
+| 5 | Background services | Celery worker + beat on Redis, recurring expenses (monthly rent), debt reminders, in-app notification center, notification preferences |
+| 6 | Firebase push | FCM web push to installed PWA and browsers: device tokens, opt-in UX, per-event pushes (new expense, payment, reminder), token cleanup, CSP and privacy review |
+| 7 | Production | prod compose, TLS, nginx hardening, backups, CI/CD, staging, security review |
+| 8 | Polish | accessibility and performance audits, offline mode, contrast scan in CI, final UX pass |
+
+### Phase 6 notes (Firebase)
+
+- Owner request (2026-12-01): push notifications via Firebase Cloud Messaging, as its own phase.
+- Phase 5 builds the notification model and delivery queue; Phase 6 adds FCM as a delivery channel, so in-app notifications work without Firebase.
+- Owner provides: a Firebase project, the web app config (public), a Web Push VAPID key (public) and a service account JSON (secret, server only, never in git).
+- Server sends with `firebase-admin` from the Celery worker; invalid tokens are removed on send errors.
+- Frontend: Firebase JS SDK bundled (no CDN); messaging handled in the existing PWA service worker.
+- CSP `connect-src` gains only the FCM and Firebase Installations endpoints.
+- iOS: web push works only for the PWA added to the home screen (iOS 16.4+); the UI explains this.
+- Payloads carry no amounts or IBANs; the app shows details after opening.
 
 ## Decisions (2026-11-30)
 
