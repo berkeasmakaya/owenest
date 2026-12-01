@@ -152,6 +152,13 @@ Work that needs nothing from the owner comes first:
 
 Owner decisions needed: VPS provider and region, domain name, off-site backup storage, uptime check service.
 
+Owner's server (2026-12-02): Ubuntu 24.04, Docker 29.9 + Compose 5.7, host nginx + certbot already serving static sites behind Cloudflare. OweNest runs on 127.0.0.1:8081 behind host nginx. The owner deploys by hand, step by step, starting with an empty database.
+
+Deferred to the end of Phase 7 (owner wants to discuss server security first):
+- ufw: the `Nginx Full ALLOW Anywhere` rule cancels the Cloudflare-only 80/443 rules; remove once every site is proxied.
+- SSH: password and root password login are effectively on (50-cloud-init.conf wins); verify key login, then key-only.
+- Host nginx: restore the client IP from `CF-Connecting-IP` for Cloudflare ranges, or rate limits see Cloudflare IPs.
+
 ## Decisions (2026-11-30)
 
 | Topic | Decision | Consequence |
