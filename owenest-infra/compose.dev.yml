@@ -1,4 +1,5 @@
 # Local only: expose Postgres and Redis to this machine.
+# For phone testing on the LAN: LAN_IP=192.168.x.x docker compose ... up
 services:
   db:
     ports:
@@ -6,3 +7,7 @@ services:
   redis:
     ports:
       - "127.0.0.1:6379:6379"
+  app:
+    environment:
+      ALLOWED_HOSTS: "localhost,127.0.0.1${LAN_IP:+,}${LAN_IP:-}"
+      CSRF_TRUSTED_ORIGINS: "http://localhost${LAN_IP:+,http://}${LAN_IP:-}"

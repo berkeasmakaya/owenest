@@ -40,7 +40,11 @@ export function nextPath(url) {
   return pathname.replace(/^\/api\/v1/, '') + search
 }
 
-export const newIdempotencyKey = () => crypto.randomUUID()
+// randomUUID needs a secure context; getRandomValues does not.
+export function newIdempotencyKey() {
+  if (crypto.randomUUID && window.isSecureContext) return crypto.randomUUID()
+  return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
 
 // Only same-app paths; blocks "//evil.com" and "/\evil.com".
 export function safeNext(value) {

@@ -1,4 +1,5 @@
 <script setup>
+import { copyText } from '../../lib/clipboard'
 import { computed, reactive, ref, watch } from 'vue'
 import { ArrowRight, Check, Copy } from '@lucide/vue'
 import { api, errorText, newIdempotencyKey } from '../../lib/api'
@@ -36,7 +37,7 @@ watch(open, (value) => {
 })
 
 async function copyIban() {
-  await navigator.clipboard.writeText(props.transfer.to.iban).catch(() => {})
+  await copyText(props.transfer.to.iban).catch(() => toast('Kopyalanamadı, IBAN’ı elle seç.', { tone: 'error' }))
   copied.value = true
   setTimeout(() => (copied.value = false), 1600)
 }

@@ -1,4 +1,5 @@
 <script setup>
+import { copyText } from '../../lib/clipboard'
 import { computed, ref } from 'vue'
 import { renderSVG } from 'uqr'
 import { Check, Link, QrCode, RefreshCw, Share2 } from '@lucide/vue'
@@ -23,7 +24,7 @@ const qr = computed(() => {
 })
 
 async function copy() {
-  await navigator.clipboard.writeText(link.value).catch(() => {})
+  await copyText(link.value).catch(() => toast('Kopyalanamadı, linki elle seç.', { tone: 'error' }))
   copied.value = true
   setTimeout(() => (copied.value = false), 1600)
 }

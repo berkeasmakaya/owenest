@@ -1,4 +1,5 @@
 <script setup>
+import { copyText } from '../lib/clipboard'
 import { computed, ref } from 'vue'
 import { ArrowRight, BellRing, Check, Copy, Share2 } from '@lucide/vue'
 import { formatIban, formatMoney } from '../lib/format'
@@ -22,7 +23,7 @@ const canShare = typeof navigator.share === 'function'
 
 async function copy(text, what) {
   try {
-    await navigator.clipboard.writeText(text)
+    await copyText(text)
     copied.value = what
     setTimeout(() => (copied.value = ''), 1600)
   } catch {
