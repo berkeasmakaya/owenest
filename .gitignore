@@ -8,3 +8,5 @@ CLAUDE.md
 .impeccable/mocks/
 .impeccable/questions/
 .impeccable/review/
+owenest-infra/secrets/*
+!owenest-infra/secrets/.gitkeep

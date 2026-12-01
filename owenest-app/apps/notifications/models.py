@@ -34,3 +34,13 @@ class NotificationSettings(models.Model):
 
     def __str__(self):
         return f"settings {self.user_id}"
+
+
+class PushDevice(models.Model):
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="push_devices")
+    token = models.CharField(max_length=512, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"device {self.user_id}"

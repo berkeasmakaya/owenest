@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { api, errorText } from '../lib/api'
+import { disablePush, enablePush, pushState } from '../lib/push'
 import { toast } from '../composables/useToast'
 import UiSwitch from './ui/UiSwitch.vue'
 
@@ -13,7 +14,40 @@ const rows = [
   { key: 'group', label: 'Grup', description: 'Gruplarına yeni biri katıldığında.' },
 ]
 
+const push = ref('checking')
+const pushBusy = ref(false)
+const pushNotes = {
+  insecure: 'Anlık bildirimler güvenli (HTTPS) bağlantı gerektirir.',
+  'ios-install': 'iPhone’da önce Safari’den Paylaş → Ana Ekrana Ekle ile uygulamayı yükle, oradan aç.',
+  unsupported: 'Bu tarayıcı anlık bildirimleri desteklemiyor.',
+  'off-server': 'Anlık bildirimler henüz bu sunucuda etkin değil.',
+  denied: 'Bildirim izni reddedilmiş. Tarayıcı ya da telefon ayarlarından izin verip sayfayı yenile.',
+}
+const pushOn = computed(() => push.value === 'on')
+const pushNote = computed(() => pushNotes[push.value] ?? 'Uygulama kapalıyken de bu cihaza bildirim gelir.')
+
+async function togglePush(value) {
+  pushBusy.value = true
+  try {
+    if (value) {
+      const ok = await enablePush()
+      if (!ok) toast('Bildirim izni verilmedi.', { tone: 'error' })
+    } else {
+      await disablePush()
+    }
+  } catch (err) {
+    console.error(err)
+    toast(err?.status ? errorText(err) : 'Bildirimler açılamadı, biraz sonra tekrar dene.', { tone: 'error' })
+  } finally {
+    push.value = await pushState().catch(() => 'unsupported')
+    pushBusy.value = false
+  }
+}
+
 onMounted(async () => {
+  pushState()
+    .then((state) => (push.value = state))
+    .catch(() => (push.value = 'unsupported'))
   try {
     Object.assign(prefs, await api('/notifications/settings/'))
   } finally {
@@ -34,6 +68,13 @@ async function update(key, value) {
 
 <template>
   <div class="divide-y divide-line">
+    <UiSwitch
+      :model-value="pushOn"
+      label="Bu cihazda anlık bildirim"
+      :description="pushNote"
+      :disabled="pushBusy || !['ready', 'on'].includes(push)"
+      @update:model-value="togglePush"
+    />
     <UiSwitch
       v-for="r in rows"
       :key="r.key"

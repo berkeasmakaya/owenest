@@ -201,3 +201,13 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {"django.request": {"level": "ERROR"}},
 }
+
+# Firebase Cloud Messaging; push stays off until configured.
+FIREBASE_CREDENTIALS = env("FIREBASE_CREDENTIALS", default="")
+FIREBASE_WEB = {
+    "apiKey": env("FIREBASE_API_KEY", default=""),
+    "projectId": env("FIREBASE_PROJECT_ID", default=""),
+    "messagingSenderId": env("FIREBASE_SENDER_ID", default=""),
+    "appId": env("FIREBASE_APP_ID", default=""),
+}
+FIREBASE_VAPID_KEY = env("FIREBASE_VAPID_KEY", default="")

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { api } from '../lib/api'
+import { disablePush } from '../lib/push'
 
 export const useAuth = defineStore('auth', {
   state: () => ({ user: null, loaded: false }),
@@ -20,6 +21,7 @@ export const useAuth = defineStore('auth', {
       this.user = await api('/auth/register/', { method: 'POST', body: payload })
     },
     async logout() {
+      await disablePush().catch(() => {})
       await api('/auth/logout/', { method: 'POST' })
       this.user = null
     },

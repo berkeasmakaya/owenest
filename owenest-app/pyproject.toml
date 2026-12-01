@@ -9,6 +9,7 @@ dependencies = [
     "django-environ>=0.14,<0.15",
     "djangorestframework>=3.18,<3.19",
     "drf-spectacular>=0.30,<0.31",
+    "google-auth[requests]>=2.40,<3",
     "gunicorn>=27,<28",
     "psycopg[binary]>=3.3,<3.4",
     "redis>=6,<8",
@@ -30,7 +31,7 @@ extend-exclude = ["*/migrations/*"]
 select = ["E", "F", "W", "I", "B", "S", "UP", "DJ"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests.py" = ["S105", "S106"]
+"**/{tests,test_*}.py" = ["S105", "S106"]
 "apps/core/testing.py" = ["S106"]
 
 [tool.bandit]

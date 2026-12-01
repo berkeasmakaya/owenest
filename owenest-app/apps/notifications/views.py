@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
@@ -6,7 +7,8 @@ from rest_framework.response import Response
 
 from apps.accounts.serializers import MemberSerializer
 
-from .models import Notification, NotificationSettings
+from .models import Notification, NotificationSettings, PushDevice
+from .push import add_device
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -33,6 +35,10 @@ class SettingsSerializer(serializers.ModelSerializer):
 
 class MarkRead(serializers.Serializer):
     ids = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=200)
+
+
+class DeviceSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=512)
 
 
 class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -67,3 +73,23 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             serializer.save()
             return Response(serializer.data)
         return Response(SettingsSerializer(obj).data)
+
+    @extend_schema(request=DeviceSerializer, responses={204: None})
+    @action(detail=False, methods=["post", "delete"])
+    def devices(self, request):
+        data = DeviceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        token = data.validated_data["token"]
+        if request.method == "POST":
+            add_device(request.user, token)
+        else:
+            PushDevice.objects.filter(user=request.user, token=token).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(responses=inline_serializer("PushConfig", {"enabled": serializers.BooleanField()}))
+    @action(detail=False, url_path="push-config")
+    def push_config(self, request):
+        web = settings.FIREBASE_WEB
+        if not (all(web.values()) and settings.FIREBASE_VAPID_KEY):
+            return Response({"enabled": False})
+        return Response({"enabled": True, "firebase": web, "vapidKey": settings.FIREBASE_VAPID_KEY})
