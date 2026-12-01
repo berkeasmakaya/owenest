@@ -4,6 +4,9 @@ x-hardening: &hardening
   restart: unless-stopped
   security_opt:
     - no-new-privileges:true
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
 
 services:
   db:
@@ -106,7 +109,8 @@ services:
     build: ../owenest-web
     environment:
       ADMIN_URL: ${ADMIN_URL:-admin/}
-      NGINX_ENVSUBST_FILTER: ^ADMIN_URL$
+      REAL_IP_FROM: ${REAL_IP_FROM:-127.0.0.1}
+      NGINX_ENVSUBST_FILTER: ^(ADMIN_URL|REAL_IP_FROM)$
     ports:
       - "${HTTP_PORT:-80}:8080"
     volumes:
