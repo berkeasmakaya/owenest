@@ -15,6 +15,9 @@
   --brand-hover: #2a43c2;
   --brand-ink: #ffffff;
   --brand-soft: #ebeefd;
+  --panel: #2a43c2;
+  --panel-ink: #ffffff;
+  --panel-ink-2: #d5dcfb;
   --pos: #067a54;
   --pos-soft: #e3f5ec;
   --neg: #bf2a2f;
@@ -41,6 +44,9 @@
     --brand-hover: #95a6ff;
     --brand-ink: #0b0e14;
     --brand-soft: #1c2347;
+    --panel: #17204a;
+    --panel-ink: #ffffff;
+    --panel-ink-2: #b9c3ee;
     --pos: #3ccb8b;
     --pos-soft: #10291f;
     --neg: #ff7a7a;
@@ -67,6 +73,9 @@
   --brand-hover: #95a6ff;
   --brand-ink: #0b0e14;
   --brand-soft: #1c2347;
+  --panel: #17204a;
+  --panel-ink: #ffffff;
+  --panel-ink-2: #b9c3ee;
   --pos: #3ccb8b;
   --pos-soft: #10291f;
   --neg: #ff7a7a;
@@ -93,6 +102,9 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
+  --color-panel: var(--panel);
+  --color-panel-ink: var(--panel-ink);
+  --color-panel-ink-2: var(--panel-ink-2);
   --color-pos: var(--pos);
   --color-pos-soft: var(--pos-soft);
   --color-neg: var(--neg);

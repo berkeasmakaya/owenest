@@ -14,7 +14,7 @@ const props = defineProps({
 })
 
 const variants = {
-  primary: 'bg-brand text-brand-ink hover:bg-brand-hover shadow-1',
+  primary: 'bg-brand text-brand-ink hover:bg-brand-hover shadow-1 disabled:bg-surface-2 disabled:text-ink-3 disabled:shadow-none disabled:opacity-100',
   secondary: 'bg-surface text-ink border border-line hover:bg-surface-2',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   danger: 'bg-neg text-surface hover:opacity-90',

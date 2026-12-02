@@ -16,6 +16,7 @@ const busy = ref(false)
 
 async function submit() {
   error.value = ''
+  if (!form.username.trim() || !form.password) return (error.value = 'Kullanıcı adını ya da e-postanı ve şifreni yaz.')
   busy.value = true
   try {
     await auth.login(form.username.trim(), form.password)
@@ -29,16 +30,18 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="Tekrar hoş geldin" subtitle="Hesabına kullanıcı adın ya da e-postanla gir.">
+  <AuthLayout title="Tekrar hoş geldin" subtitle="Kullanıcı adın ya da e-postanla gir.">
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <UiInput v-model="form.username" label="Kullanıcı adı veya e-posta" autocomplete="username" autocapitalize="none" required />
       <UiInput v-model="form.password" label="Şifre" type="password" autocomplete="current-password" required />
       <p v-if="error" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ error }}</p>
-      <UiButton type="submit" block size="lg" :loading="busy" :disabled="!form.username || !form.password">Giriş yap</UiButton>
+      <UiButton type="submit" block size="lg" :loading="busy">Giriş yap</UiButton>
     </form>
-    <p class="mt-6 text-center text-[15px] text-ink-2">
-      Hesabın yok mu?
-      <RouterLink :to="{ path: '/register', query: route.query }" class="font-medium text-brand hover:underline">Kayıt ol</RouterLink>
-    </p>
+    <template #footer>
+      <p class="text-center text-[15px] text-ink-2">
+        Hesabın yok mu?
+        <RouterLink :to="{ path: '/register', query: route.query }" class="font-medium text-brand hover:underline">Kayıt ol</RouterLink>
+      </p>
+    </template>
   </AuthLayout>
 </template>

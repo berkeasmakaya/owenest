@@ -1,16 +1,21 @@
 <script setup>
-import { useId } from 'vue'
+import { computed, ref, useId } from 'vue'
+import { Eye, EyeOff } from '@lucide/vue'
 
 const model = defineModel({ type: [String, Number], default: '' })
-defineProps({
+const props = defineProps({
   label: { type: String, required: true },
   hint: { type: String, default: '' },
   error: { type: String, default: '' },
   suffix: { type: String, default: '' },
   hideLabel: Boolean,
+  type: { type: String, default: 'text' },
 })
 defineOptions({ inheritAttrs: false })
 const id = useId()
+const shown = ref(false)
+const isPassword = computed(() => props.type === 'password')
+const inputType = computed(() => (isPassword.value && shown.value ? 'text' : props.type))
 </script>
 
 <template>
@@ -24,11 +29,22 @@ const id = useId()
         :id="id"
         v-model="model"
         v-bind="$attrs"
+        :type="inputType"
         class="h-full w-full min-w-0 bg-transparent px-3.5 text-base text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
         :aria-invalid="!!error || undefined"
         :aria-describedby="error || hint ? `${id}-help` : undefined"
       />
       <span v-if="suffix" class="pr-3.5 text-sm text-ink-3">{{ suffix }}</span>
+      <button
+        v-if="isPassword"
+        type="button"
+        class="mr-0.5 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-3 hover:text-ink"
+        :aria-label="shown ? 'Şifreyi gizle' : 'Şifreyi göster'"
+        :aria-pressed="shown"
+        @click="shown = !shown"
+      >
+        <component :is="shown ? EyeOff : Eye" class="size-[18px]" aria-hidden="true" />
+      </button>
     </div>
     <p v-if="error || hint" :id="`${id}-help`" class="mt-1.5 text-sm" :class="error ? 'text-neg' : 'text-ink-3'">
       {{ error || hint }}

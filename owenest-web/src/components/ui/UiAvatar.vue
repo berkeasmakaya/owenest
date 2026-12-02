@@ -9,7 +9,7 @@ const props = defineProps({
 })
 const hues = [228, 160, 12, 280, 38, 195, 330, 100]
 const style = computed(() => ({ '--h': hues[props.seed % hues.length] }))
-const sizes = { sm: 'size-7 text-[10px] tracking-tight', md: 'size-9 text-xs', lg: 'size-12 text-base' }
+const sizes = { xs: 'size-5 text-[9px] tracking-tight ring-[1.5px]', sm: 'size-7 text-[10px] tracking-tight', md: 'size-9 text-xs', lg: 'size-12 text-base' }
 </script>
 
 <template>

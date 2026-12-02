@@ -12,6 +12,9 @@ colors:
   ledger-blue: "#3550dc"
   ledger-blue-deep: "#2a43c2"
   ledger-blue-ink: "#ffffff"
+  brand-panel: "#2a43c2"
+  brand-panel-ink: "#ffffff"
+  brand-panel-ink-2: "#d5dcfb"
   ledger-blue-wash: "#ebeefd"
   owed-green: "#067a54"
   owed-green-wash: "#e3f5ec"
@@ -29,6 +32,8 @@ colors:
   dark-ledger-blue: "#7b90ff"
   dark-ledger-blue-deep: "#95a6ff"
   dark-ledger-blue-ink: "#0b0e14"
+  dark-brand-panel: "#17204a"
+  dark-brand-panel-ink-2: "#b9c3ee"
   dark-ledger-blue-wash: "#1c2347"
   dark-owed-green: "#3ccb8b"
   dark-owed-green-wash: "#10291f"
@@ -202,6 +207,7 @@ A cool, near-neutral grey ledger with one deep blue accent and two strictly sema
 
 ### Primary
 - **Ledger Blue** (`--brand`): primary buttons, active tab, focus ring, caret, selected states, empty-state icon tiles. Hover deepens to **Ledger Blue Deep** (`--brand-hover`). Text on it is **Ledger Blue Ink** (`--brand-ink`, white in light, near-black in dark).
+- **Brand Panel** (`--panel`, `--panel-ink`, `--panel-ink-2`): the deep blue band of the auth screens only (desktop left panel, mobile top band behind a rising form sheet). Deep navy in dark mode, never the bright dark-mode Ledger Blue. Not used inside the app.
 - **Ledger Blue Wash** (`--brand-soft`): the tinted pill behind the active mobile tab, the soft button, input focus rings, text selection.
 
 ### Secondary (semantic money)

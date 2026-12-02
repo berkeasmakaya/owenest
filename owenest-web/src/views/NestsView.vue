@@ -24,6 +24,14 @@ const firstName = computed(() => auth.user.label.split(' ')[0])
 const totals = computed(() => Object.entries(nests.totals).filter(([, t]) => t.owed || t.owe))
 const settled = computed(() => !totals.value.length)
 const multiCurrency = computed(() => totals.value.length > 1)
+const mixedCurrencies = computed(() => new Set(nests.items.map((n) => n.currency)).size > 1)
+// The group with the largest open balance; one tap to settle it.
+const focus = computed(() => {
+  const open = nests.items.filter((n) => Number(n.my_net) !== 0)
+  if (!open.length) return null
+  const nest = open.reduce((a, b) => (Math.abs(b.my_net) > Math.abs(a.my_net) ? b : a))
+  return { nest, owe: Number(nest.my_net) < 0 }
+})
 
 function verdict(t) {
   const net = t.owed - t.owe
@@ -58,9 +66,16 @@ onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
         <UiButton variant="secondary" :icon="Ticket" @click="open('join')">Davet koduyla katıl</UiButton>
         <UiButton :icon="Plus" @click="open('create')">Yeni grup</UiButton>
       </template>
-      <template v-else>
-        <UiButton :icon="Plus" class="px-3.5" @click="open('create')">Grup kur</UiButton>
-      </template>
+      <button
+        v-else
+        type="button"
+        class="press grid size-11 cursor-pointer place-items-center rounded-xl bg-brand-soft text-brand"
+        aria-label="Grup kur"
+        title="Grup kur"
+        @click="open('create')"
+      >
+        <Plus class="size-5" aria-hidden="true" />
+      </button>
     </template>
   </PageHeader>
 
@@ -89,21 +104,32 @@ onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
               <span class="ml-2 text-lg font-medium text-ink-2 lg:text-xl">{{ verdict(t).word }}</span>
             </p>
           </div>
-          <dl class="flex gap-6 text-sm">
-            <div>
+          <dl class="-mx-5 -mb-5 grid grid-cols-2 divide-x divide-line border-t border-line text-sm lg:m-0 lg:flex lg:gap-6 lg:divide-x-0 lg:border-0">
+            <div class="px-5 py-3.5 lg:p-0">
               <dt class="text-ink-3">Alacakların</dt>
               <dd class="mt-0.5 text-[15px] font-medium text-ink"><UiMoney :value="t.owed" :currency="currency" /></dd>
             </div>
-            <div>
+            <div class="px-5 py-3.5 lg:p-0">
               <dt class="text-ink-3">Borçların</dt>
               <dd class="mt-0.5 text-[15px] font-medium text-ink"><UiMoney :value="t.owe" :currency="currency" /></dd>
             </div>
           </dl>
         </div>
+        <RouterLink
+          v-if="focus && !isDesktop"
+          :to="`/nests/${focus.nest.id}`"
+          class="flex items-center gap-3 px-5 py-3.5 active:bg-surface-2"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block text-[15px] font-medium text-brand">{{ focus.owe ? 'Ödeşmeye git' : 'Alacaklarını gör' }}</span>
+            <span class="block truncate text-sm text-ink-3">{{ focus.nest.name }}</span>
+          </span>
+          <ChevronRight class="size-4 shrink-0 text-ink-3" aria-hidden="true" />
+        </RouterLink>
       </div>
     </section>
 
-    <div class="mt-8 mb-2 flex min-h-11 items-center justify-between">
+    <div class="mt-7 mb-2 flex min-h-11 items-center justify-between">
       <h2 class="text-[15px] font-semibold text-ink">Grupların</h2>
       <UiButton v-if="!isDesktop" variant="ghost" :icon="Ticket" class="-mr-3 px-3" @click="open('join')">Koda katıl</UiButton>
     </div>
@@ -131,7 +157,12 @@ onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
           </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-[16px] font-medium text-ink">{{ nest.name }}</span>
-            <span class="block text-sm text-ink-3">{{ nest.members.length }} kişi · {{ nest.currency }}</span>
+            <span class="mt-1 flex items-center gap-2 text-sm text-ink-3">
+              <span class="flex -space-x-1.5">
+                <UiAvatar v-for="m in nest.members.slice(0, 4)" :key="m.id" :name="m.label" :seed="m.id" size="xs" />
+              </span>
+              {{ nest.members.length }} kişi<template v-if="mixedCurrencies">, {{ nest.currency }}</template>
+            </span>
           </span>
           <span class="text-right">
             <UiMoney :value="nest.my_net" :currency="nest.currency" tone abs class="block text-[15px] font-semibold" />

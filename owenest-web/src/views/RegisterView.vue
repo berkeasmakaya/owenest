@@ -34,6 +34,7 @@ async function submit() {
 
 <template>
   <AuthLayout
+    compact
     title="Hesap oluştur"
     :subtitle="next?.startsWith('/join/') ? 'Hesabını oluştur, ardından seni davet edilen gruba ekleyelim.' : 'Bir dakikadan kısa sürer. Ardından evini ya da etkinliğini kur.'"
   >
@@ -66,9 +67,11 @@ async function submit() {
       <p v-if="general" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ general }}</p>
       <UiButton type="submit" block size="lg" :loading="busy">Hesap oluştur</UiButton>
     </form>
-    <p class="mt-6 text-center text-[15px] text-ink-2">
-      Zaten hesabın var mı?
-      <RouterLink :to="{ path: '/login', query: route.query }" class="font-medium text-brand hover:underline">Giriş yap</RouterLink>
-    </p>
+    <template #footer>
+      <p class="text-center text-[15px] text-ink-2">
+        Zaten hesabın var mı?
+        <RouterLink :to="{ path: '/login', query: route.query }" class="font-medium text-brand hover:underline">Giriş yap</RouterLink>
+      </p>
+    </template>
   </AuthLayout>
 </template>
