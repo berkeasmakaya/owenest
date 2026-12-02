@@ -247,7 +247,7 @@ async function save() {
       <section class="space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-[15px] font-semibold">Kim ödedi?</h3>
-          <button type="button" class="cursor-pointer text-sm font-medium text-brand hover:underline" @click="form.multiPayer = !form.multiPayer">
+          <button type="button" class="cursor-pointer text-sm font-medium text-brand underline" @click="form.multiPayer = !form.multiPayer">
             {{ form.multiPayer ? 'Tek kişi ödedi' : 'Birden fazla kişi ödedi' }}
           </button>
         </div>
@@ -340,7 +340,7 @@ async function save() {
               </span>
             </template>
             <template v-else-if="form.method === 'percent'">
-              <button type="button" class="cursor-pointer font-medium text-brand hover:underline" @click="splitEvenly">Eşit dağıt</button>
+              <button type="button" class="cursor-pointer font-medium text-brand underline" @click="splitEvenly">Eşit dağıt</button>
               <span class="tabular font-medium" :class="preview.percentTotal === 100 ? 'text-pos' : 'text-neg'">
                 Toplam %{{ (preview.percentTotal ?? 0).toLocaleString('tr-TR') }}
               </span>

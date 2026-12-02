@@ -2,39 +2,36 @@
 name: OweNest
 description: Shared-household expense splitting for Turkey; one honest balance per screen, settled by IBAN.
 colors:
-  ground: "#f5f6f8"
+  ground: "#f5f5f2"
   surface: "#ffffff"
-  surface-sunken: "#eef0f3"
-  hairline: "#e1e4e9"
-  ink: "#0c111c"
-  ink-secondary: "#4b5466"
-  ink-tertiary: "#5f6778"
-  ledger-blue: "#3550dc"
-  ledger-blue-deep: "#2a43c2"
-  ledger-blue-ink: "#ffffff"
-  brand-panel: "#2a43c2"
-  brand-panel-ink: "#ffffff"
-  brand-panel-ink-2: "#d5dcfb"
-  ledger-blue-wash: "#ebeefd"
-  owed-green: "#067a54"
-  owed-green-wash: "#e3f5ec"
-  owe-coral: "#bf2a2f"
-  owe-coral-wash: "#fce9e9"
+  surface-sunken: "#efefeb"
+  hairline: "#e4e4df"
+  ink: "#101112"
+  ink-secondary: "#4f5358"
+  ink-tertiary: "#64686e"
+  action: "#101112"
+  action-deep: "#2b2d31"
+  action-ink: "#ffffff"
+  paper: "#f0f0ec"
+  action-wash: "#ebebe6"
+  owed-green: "#0f7a55"
+  owed-green-wash: "#e4f3ec"
+  owe-coral: "#b8323a"
+  owe-coral-wash: "#fbe9ea"
   caution-amber: "#a35400"
   caution-amber-wash: "#fff1dc"
-  dark-ground: "#0b0e14"
-  dark-surface: "#131720"
-  dark-surface-sunken: "#1b2130"
-  dark-hairline: "#262d3d"
-  dark-ink: "#eef1f6"
-  dark-ink-secondary: "#a9b1c1"
-  dark-ink-tertiary: "#8a93a5"
-  dark-ledger-blue: "#7b90ff"
-  dark-ledger-blue-deep: "#95a6ff"
-  dark-ledger-blue-ink: "#0b0e14"
-  dark-brand-panel: "#17204a"
-  dark-brand-panel-ink-2: "#b9c3ee"
-  dark-ledger-blue-wash: "#1c2347"
+  dark-ground: "#0d0e10"
+  dark-surface: "#16171a"
+  dark-surface-sunken: "#1f2125"
+  dark-hairline: "#2b2d32"
+  dark-ink: "#eeeeec"
+  dark-ink-secondary: "#b1b4b9"
+  dark-ink-tertiary: "#91949a"
+  dark-action: "#eeeeec"
+  dark-action-deep: "#ffffff"
+  dark-action-ink: "#101112"
+  dark-paper: "#121315"
+  dark-action-wash: "#2a2c31"
   dark-owed-green: "#3ccb8b"
   dark-owed-green-wash: "#10291f"
   dark-owe-coral: "#ff7a7a"
@@ -105,14 +102,14 @@ spacing:
   sidebar: "17rem"
 components:
   button-primary:
-    backgroundColor: "{colors.ledger-blue}"
-    textColor: "{colors.ledger-blue-ink}"
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.action-ink}"
     rounded: "{rounded.control}"
     padding: "0 16px"
     height: "44px"
     typography: "{typography.body}"
   button-primary-hover:
-    backgroundColor: "{colors.ledger-blue-deep}"
+    backgroundColor: "{colors.action-deep}"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -127,8 +124,8 @@ components:
     padding: "0 16px"
     height: "44px"
   button-soft:
-    backgroundColor: "{colors.ledger-blue-wash}"
-    textColor: "{colors.ledger-blue}"
+    backgroundColor: "{colors.action-wash}"
+    textColor: "{colors.action}"
     rounded: "{rounded.control}"
     height: "44px"
   button-danger:
@@ -165,8 +162,8 @@ components:
     rounded: "{rounded.panel}"
     padding: "{spacing.panel-pad}"
   tab-bar-item-active:
-    textColor: "{colors.ledger-blue}"
-    backgroundColor: "{colors.ledger-blue-wash}"
+    textColor: "{colors.action}"
+    backgroundColor: "{colors.action-wash}"
     rounded: "{rounded.pill}"
     height: "28px"
     width: "56px"
@@ -186,14 +183,14 @@ components:
 
 **Creative North Star: "The Settled Ledger"**
 
-OweNest is the category-standard expense splitter executed with more care. Every screen leads with one honest answer, your balance, then shows which group it comes from, then the exact transfer that settles it. The look is a quiet bank-grade ledger: a cool grey ground, white panels with hairline borders, near-black ink, and one deep blue that only ever means "act here" or "you are here". Colour beyond that blue is semantic money and nothing else: green is money owed to you, coral is money you owe.
+OweNest is the category-standard expense splitter executed with more care. Every screen leads with one honest answer, your balance, then shows which group it comes from, then the exact transfer that settles it. The look is a quiet bank-grade ledger: a warm paper-grey ground, white panels with hairline borders, near-black ink, and ink itself as the action colour (black buttons in light, near-white in dark) that only ever means "act here" or "you are here". The app is monochrome; colour is semantic money and nothing else: green is money owed to you, coral is money you owe.
 
 Density is calm, not sparse. Panels group related rows with dividers instead of breaking content into many floating cards. Mobile and desktop are two distinct shells, not one layout stretched: the phone gets a bottom tab bar and bottom sheets, the desktop gets a 17rem sidebar that lists every group with its net, and side drawers. Both shells draw on the same tokens and components, and both have a full dark theme that follows the system or a manual toggle.
 
 The world deliberately refuses the cheerful mint-and-orange splitter template and card soup.
 
 **Key Characteristics:**
-- One accent (deep blue) for action and selection; green and coral reserved for money direction.
+- No accent hue: ink is the action and selection colour; green and coral reserved for money direction.
 - Geist Variable, self-hosted, with tabular figures on every amount.
 - 12px controls, 16px panels, 20px sheet tops; hairline borders everywhere.
 - Soft, low ambient shadows; flat-by-default panels lifted only one step.
@@ -206,9 +203,9 @@ The world deliberately refuses the cheerful mint-and-orange splitter template an
 A cool, near-neutral grey ledger with one deep blue accent and two strictly semantic money hues; every token has a dark-theme counterpart under the same CSS variable.
 
 ### Primary
-- **Ledger Blue** (`--brand`): primary buttons, active tab, focus ring, caret, selected states, empty-state icon tiles. Hover deepens to **Ledger Blue Deep** (`--brand-hover`). Text on it is **Ledger Blue Ink** (`--brand-ink`, white in light, near-black in dark).
-- **Brand Panel** (`--panel`, `--panel-ink`, `--panel-ink-2`): the deep blue band of the auth screens only (desktop left panel, mobile top band behind a rising form sheet). Deep navy in dark mode, never the bright dark-mode Ledger Blue. Not used inside the app.
-- **Ledger Blue Wash** (`--brand-soft`): the tinted pill behind the active mobile tab, the soft button, input focus rings, text selection.
+- **Ink Action** (`--brand`): primary buttons, active tab, focus ring, caret, selected states, empty-state icon tiles. Hover deepens to **Ink Deep** (`--brand-hover`). Text on it is **Ink Reverse** (`--brand-ink`, white in light, near-black in dark).
+- **Paper** (`--paper`): the warm statement panel of the sign-in and sign-up screens (desktop right half, mobile top band) holding a sample month statement. Not used inside the app.
+- **Ink Wash** (`--brand-soft`): the tinted pill behind the active mobile tab, the soft button, input focus rings, text selection.
 
 ### Secondary (semantic money)
 - **Owed Green** (`--pos`, wash `--pos-soft`): amounts others owe you, positive nets, success toasts, the "all settled" icon tile.
@@ -227,7 +224,7 @@ A cool, near-neutral grey ledger with one deep blue accent and two strictly sema
 - **Ink Tertiary** (`--ink-3`): metadata, table headers, placeholders, quiet icons, inactive tabs.
 
 ### Named Rules
-**The One Blue Rule.** Ledger Blue means "act" or "selected" (buttons, the mobile add button, text links, active tab, checked chips, focus). Its only non-interactive use is identity: the brand mark and the desktop sign-in brand panel. It never colours money.
+**The One Action Colour Rule.** Ink Action means "act" or "selected" (buttons, the mobile add button, text links, active tab, checked chips, focus). Its only non-interactive use is identity: the brand mark. It never colours money.
 
 **The Money Has Direction Rule.** Green appears only on money owed to you, coral only on money you owe. Zero is plain ink. A neutral amount never borrows either hue. Balances show no plus or minus sign: direction is carried by colour and a word together (borçlusun / alacaklısın, borcun / alacağın, borç / alacak), never by colour alone. Only ledger entries keep a sign.
 
@@ -277,30 +274,30 @@ In dark theme both shadows deepen to black at higher alpha; the tonal steps do m
 
 ## Shapes
 
-Gently rounded, consistent by role: 8px for small controls and sidebar links, 12px for every standard control (buttons, inputs, selects, segmented track, icon buttons, toasts, icon tiles), 16px for panels, list containers, transfer cards and the confirm dialog, 20px for the top corners of mobile sheets, and full pills for avatars, the active-tab wash and the sheet grabber. Borders are always 1px Hairline; the focus ring is a 2px Ledger Blue outline offset 2px. Empty containers use a dashed hairline border. Avatars sit inside a 2px Surface ring; member stacks sit side by side with a 4px gap rather than overlapping.
+Gently rounded, consistent by role: 8px for small controls and sidebar links, 12px for every standard control (buttons, inputs, selects, segmented track, icon buttons, toasts, icon tiles), 16px for panels, list containers, transfer cards and the confirm dialog, 20px for the top corners of mobile sheets, and full pills for avatars, the active-tab wash and the sheet grabber. Borders are always 1px Hairline; the focus ring is a 2px Ink Action outline offset 2px. Empty containers use a dashed hairline border. Avatars sit inside a 2px Surface ring; member stacks sit side by side with a 4px gap rather than overlapping.
 
 ## Components
 
 ### Buttons
 Confident and quiet; a 0.98 press scale on every tappable control.
 - **Shape:** 12px radius at 44px tall (md) and 52px (lg); 8px radius at 36px (sm).
-- **Primary:** Ledger Blue fill, Ledger Blue Ink text, Rest shadow, 500 weight, 15px; hover deepens.
+- **Primary:** Ink Action fill, Ink Reverse text, Rest shadow, 500 weight, 15px; hover deepens.
 - **Secondary:** Surface fill, hairline border, Ink text; hover to Surface Sunken.
 - **Ghost:** no fill, Ink Secondary text; hover fills Surface Sunken and darkens text.
-- **Soft:** Ledger Blue Wash fill, Ledger Blue text.
+- **Soft:** Ink Wash fill, Ink Action text.
 - **Danger:** Owe Coral fill, Surface text (white in light, near-black in dark); hover fades to 90%.
 - **Loading / Disabled:** a spinning Lucide loader replaces the leading icon; disabled drops to 50% opacity.
 - **Icon button:** 44px square, 12px radius, Ink Secondary icon at 20px; label carried by aria-label and title.
 
 ### Mobile add button
-On mobile, the screen's main create action (add expense, add ledger entry) is a fixed button bottom-right above the tab bar: 56px tall, 16px radius, Ledger Blue fill, 600 weight label with a leading icon, Float shadow, press scale.
+On mobile, the screen's main create action (add expense, add ledger entry) is a fixed button bottom-right above the tab bar: 56px tall, 16px radius, Ink Action fill, 600 weight label with a leading icon, Float shadow, press scale.
 
 ### Chips
-Selectable participant chips: 40px tall, 12px radius, hairline border, 15px text. Checked state turns the border Ledger Blue over a Ledger Blue Wash fill with blue text.
+Selectable participant chips: 40px tall, 12px radius, hairline border, 15px text. Checked state turns the border Ink Action over a Ink Wash fill with blue text.
 
 ### Inputs / Fields
 - **Style:** 44px, 12px radius, Surface fill, hairline border, 16px text, label above in 14px/500 Ink Secondary; optional suffix in Ink Tertiary.
-- **Hover / Focus:** border darkens to Ink Tertiary on hover; focus turns the border Ledger Blue with a 3px Ledger Blue Wash ring.
+- **Hover / Focus:** border darkens to Ink Tertiary on hover; focus turns the border Ink Action with a 3px Ink Wash ring.
 - **Error:** Owe Coral border and coral help text beneath.
 - **Select:** same box with a Lucide chevron at the right.
 
@@ -315,8 +312,8 @@ A Surface Sunken track (12px radius, 4px padding) holding equal-width 36px optio
 - **Desktop tables:** 13px Ink Tertiary headers, 15px cells, 20px cell padding, row hover to Surface Sunken; member cells show up to four 28px avatars 4px apart, then a "+n" count.
 
 ### Navigation
-- **Mobile tab bar:** Surface bar with a top hairline, three icon-over-label tabs (12px/500). Active tab: Ledger Blue icon and label with a 56x28 pill wash behind the icon.
-- **Desktop sidebar:** Surface column with a right hairline. Links are 40px (44px for groups), 8px radius, 15px; active link fills Surface Sunken in Ink. Group links carry a house or tent icon and, when not settled, an unsigned 13px net in its money colour over an 11px Ink Tertiary "alacak" or "borç". While loading, three Hairline skeleton bars stand in; on failure an inline "Gruplar yüklenemedi." line ends in a Ledger Blue "Tekrar dene" text link.
+- **Mobile tab bar:** Surface bar with a top hairline, three icon-over-label tabs (12px/500). Active tab: Ink Action icon and label with a 56x28 pill wash behind the icon.
+- **Desktop sidebar:** Surface column with a right hairline. Links are 40px (44px for groups), 8px radius, 15px; active link fills Surface Sunken in Ink. Group links carry a house or tent icon and, when not settled, an unsigned 13px net in its money colour over an 11px Ink Tertiary "alacak" or "borç". While loading, three Hairline skeleton bars stand in; on failure an inline "Gruplar yüklenemedi." line ends in a Ink Action "Tekrar dene" text link.
 
 ### Overlay (sheet / drawer)
 One component, two forms. On mobile it is a bottom sheet (20px top radius, grabber, max 92dvh, rises over 280ms with an expo ease-out). On desktop it is a full-height right drawer with a left hairline, sliding 40px in over 260ms. Header holds an 18px title, optional description and a 40px close button; an optional footer sits above a hairline and respects the safe area. Backdrop is black at 40%. Closing fades and nudges 24px over 150ms.
@@ -330,7 +327,7 @@ One component, two forms. On mobile it is a bottom sheet (20px top radius, grabb
 
 ### Avatar, empty, skeleton
 - **Avatar:** circular two-letter initials on one of eight fixed hues seeded by user id and passed as a `--h` variable. Light theme: `oklch(0.9 0.05 h)` fill, `oklch(0.38 0.1 h)` text; dark theme: `oklch(0.34 0.06 h)` fill, `oklch(0.9 0.05 h)` text. 2px Surface ring; 28/36/48px, with the 28px size keeping both initials at 10px, tightly tracked.
-- **Empty state:** centred, a 48px Ledger Blue Wash tile (16px radius) with a Lucide icon, a 16px/600 title, a 14px Ink Secondary line, optional actions.
+- **Empty state:** centred, a 48px Ink Wash tile (16px radius) with a Lucide icon, a 16px/600 title, a 14px Ink Secondary line, optional actions.
 - **Load error:** the empty-state layout with a CloudOff icon, a "... yüklenemedi" title, a line asking to check the connection, and a secondary "Tekrar dene" button.
 - **Skeleton:** Surface Sunken block, 8px radius, pulsing; Hairline-filled in the desktop sidebar.
 
@@ -338,7 +335,7 @@ One component, two forms. On mobile it is a bottom sheet (20px top radius, grabb
 Lucide only, rendered at 16 to 24px, decorative icons aria-hidden. Groups use House for a home and Tent for an event.
 
 ### Brand mark
-One BrandMark component: a 9px-radius Ledger Blue tile with a Ledger Blue Ink house-and-ledger-lines glyph. Its `inverse` prop swaps the two colours for use on the Ledger Blue sign-in brand panel; there is no second copy of the logo.
+One BrandMark component: a 9px-radius Ink Action tile with a Ink Reverse house-and-ledger-lines glyph. 
 
 ## Do's and Don'ts
 
@@ -353,7 +350,7 @@ One BrandMark component: a 9px-radius Ledger Blue tile with a Ledger Blue Ink ho
 - **Do** write UI copy in sentence-case Turkish, second person.
 
 ### Don't:
-- **Don't** use Ledger Blue on money, or green/coral for anything but money direction and status.
+- **Don't** use Ink Action on money, or green/coral for anything but money direction and status.
 - **Don't** add a second accent colour or gradients.
 - **Don't** stretch the mobile layout to desktop or vice versa; each shell keeps its own navigation and overlay form.
 - **Don't** add uppercase eyebrows, kickers or letter-spaced labels above headings.
@@ -367,7 +364,7 @@ Charts use two categorical series, validated with the dataviz palette script (CV
 
 | Token | Light | Dark | Meaning |
 |---|---|---|---|
-| `--series-own` | `#3550dc` | `#7b90ff` | Your own spending |
+| `--series-own` | `#101112` | `#eeeeec` | Your own spending |
 | `--series-group` | `#f2a600` | `#d28e05` | Your share of group expenses |
 
 - Green and coral stay reserved for money direction and status; charts never reuse them as series colors.

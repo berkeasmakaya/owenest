@@ -1,8 +1,6 @@
 <script setup>
-import { Check } from '@lucide/vue'
 import { useBreakpoint } from '../composables/useBreakpoint'
 import BrandMark from './BrandMark.vue'
-import UiAvatar from './ui/UiAvatar.vue'
 import UiMoney from './ui/UiMoney.vue'
 
 defineProps({
@@ -11,77 +9,116 @@ defineProps({
   compact: Boolean,
 })
 const { isDesktop } = useBreakpoint()
-const points = ['Kira, fatura, market: kim ne ödediyse yaz', 'Kim kime ne kadar borçlu, hesaplamadan gör', 'IBAN kopyala, öde, işaretle']
-const example = [
-  { name: 'Ayşe', seed: 1, amount: '1250.40' },
-  { name: 'Can', seed: 3, amount: '305.00' },
+const month = (() => {
+  const m = new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date())
+  return m.charAt(0).toLocaleUpperCase('tr-TR') + m.slice(1)
+})()
+const monthShort = month.slice(0, 3)
+const totals = [
+  { label: 'Gelir', value: '42500', tone: true },
+  { label: 'Gider', value: '27180' },
+  { label: 'Ortak payın', value: '9380' },
+]
+// Sample statement, not real data.
+const rows = [
+  { day: '01', title: 'Maaş', note: 'Kişisel', value: '42500.00' },
+  { day: '01', title: 'Kira', tag: "Moda'daki ev", note: '2 kişiye bölündü', value: '-9000.00' },
+  { day: '04', title: 'Market', tag: "Moda'daki ev", note: 'Kalem kalem bölündü', value: '-214.50' },
+  { day: '06', title: 'Kahve', note: 'Kişisel', value: '-145.00' },
+  { day: '09', title: 'Can ödedi', tag: 'Kapadokya gezisi', note: 'IBAN ile', value: '305.00' },
+  { day: '12', title: 'Elektrik', tag: "Moda'daki ev", note: '3 kişiye bölündü', value: '-380.20' },
 ]
 </script>
 
 <template>
-  <!-- Desktop: brand panel beside the form -->
-  <div v-if="isDesktop" class="grid min-h-dvh grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-    <section class="flex flex-col justify-between overflow-hidden bg-panel p-12 text-panel-ink">
+  <!-- Desktop: form on the left, sample statement on paper to the right -->
+  <div v-if="isDesktop" class="grid min-h-dvh grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] bg-surface">
+    <section class="flex flex-col px-14 py-10">
       <div class="flex items-center gap-2.5">
-        <BrandMark :size="30" inverse />
+        <BrandMark :size="30" />
         <span class="text-lg font-semibold tracking-tight">OweNest</span>
       </div>
-
-      <div class="max-w-md">
-        <h2 class="text-[34px] leading-[1.15] font-semibold tracking-tight text-balance">Not defterindeki hesaplara son.</h2>
-        <ul class="mt-6 space-y-3 text-[17px] text-panel-ink-2">
-          <li v-for="p in points" :key="p" class="flex items-start gap-3">
-            <Check class="mt-1 size-5 shrink-0 text-panel-ink" aria-hidden="true" />{{ p }}
-          </li>
-        </ul>
-      </div>
-
-      <figure class="w-full max-w-sm rounded-2xl bg-surface p-5 text-ink shadow-2" aria-label="Örnek ekran">
-        <figcaption class="flex items-center justify-between text-sm text-ink-3">
-          <span>Moda'daki ev, örnek</span><span>Kasım</span>
-        </figcaption>
-        <p class="mt-3 text-sm text-ink-2">Bu evde alacağın</p>
-        <p class="text-3xl font-semibold tracking-tight"><UiMoney value="1555.40" tone /></p>
-        <ul class="mt-4 divide-y divide-line border-t border-line">
-          <li v-for="row in example" :key="row.name" class="flex items-center gap-3 py-2.5 text-[15px]">
-            <UiAvatar :name="row.name" :seed="row.seed" size="sm" />
-            <span class="flex-1">{{ row.name }} sana ödeyecek</span>
-            <UiMoney :value="row.amount" class="font-medium" />
-          </li>
-        </ul>
-      </figure>
-    </section>
-
-    <section class="flex flex-col justify-center px-10 py-10">
-      <div class="mx-auto w-full max-w-sm">
-        <h1 class="text-[28px] leading-tight font-semibold tracking-tight text-ink">{{ title }}</h1>
-        <p v-if="subtitle" class="mt-2 text-[15px] text-ink-2">{{ subtitle }}</p>
+      <div class="my-auto w-full max-w-sm py-10">
+        <h1 class="text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-balance text-ink">{{ title }}</h1>
+        <p v-if="subtitle" class="mt-3 text-base text-ink-2">{{ subtitle }}</p>
         <div class="mt-8"><slot /></div>
         <div v-if="$slots.footer" class="mt-6"><slot name="footer" /></div>
       </div>
     </section>
+
+    <section class="flex flex-col overflow-hidden border-l border-line bg-paper px-16 py-14" aria-label="Örnek ekstre">
+      <div class="flex items-baseline justify-between border-b border-ink pb-4">
+        <p class="text-[64px] leading-none font-semibold tracking-[-0.045em]">{{ month }}</p>
+        <span class="text-[15px] text-ink-3">örnek</span>
+      </div>
+      <dl class="grid grid-cols-3 border-b border-line">
+        <div v-for="t in totals" :key="t.label" class="py-5">
+          <dt class="text-[13px] text-ink-2">{{ t.label }}</dt>
+          <dd class="mt-1 text-2xl font-semibold tracking-tight"><UiMoney :value="t.value" :tone="t.tone" /></dd>
+        </div>
+      </dl>
+      <ul class="statement mt-1 flex-1">
+        <li
+          v-for="(r, i) in rows"
+          :key="i"
+          class="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-4 border-b border-line py-4 text-[15px]"
+          :style="{ animationDelay: `${i * 70}ms` }"
+        >
+          <span class="text-[13px] text-ink-3 tabular">{{ r.day }} {{ monthShort }}</span>
+          <span class="min-w-0">
+            <span class="font-semibold">{{ r.title }}</span>
+            <span v-if="r.tag" class="ml-2 rounded-full border border-line bg-surface px-2 py-px text-xs text-ink-2">{{ r.tag }}</span>
+            <span class="mt-0.5 block text-[13px] text-ink-2">{{ r.note }}</span>
+          </span>
+          <UiMoney :value="r.value" tone sign class="font-semibold" />
+        </li>
+      </ul>
+    </section>
   </div>
 
-  <!-- Mobile: brand band on top, form sheet below within thumb reach -->
-  <div v-else class="flex min-h-dvh flex-col bg-panel">
-    <header class="px-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-panel-ink" :class="compact ? 'pb-10' : 'pb-12'">
+  <!-- Mobile: statement summary on paper, form below -->
+  <div v-else class="flex min-h-dvh flex-col bg-surface">
+    <header class="border-b border-line bg-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))]" :class="compact ? 'pb-5' : 'pb-1'">
       <div class="flex items-center gap-2.5">
-        <BrandMark :size="32" inverse />
+        <BrandMark :size="30" />
         <span class="text-[17px] font-semibold tracking-tight">OweNest</span>
       </div>
       <template v-if="!compact">
-        <p class="mt-10 max-w-[18rem] text-[26px] leading-[1.15] font-semibold tracking-tight text-balance">Not defterindeki hesaplara son.</p>
-        <p class="mt-2 max-w-[20rem] text-[15px] text-panel-ink-2">Kim kime ne kadar borçlu, hesaplamadan gör.</p>
+        <div class="mt-7 flex items-baseline justify-between border-b border-ink pb-3">
+          <p class="text-[40px] leading-none font-semibold tracking-[-0.045em]">{{ month }}</p>
+          <span class="text-sm text-ink-3">örnek</span>
+        </div>
+        <dl class="grid grid-cols-3">
+          <div v-for="t in totals" :key="t.label" class="py-3.5">
+            <dt class="text-xs text-ink-2">{{ t.label }}</dt>
+            <dd class="mt-0.5 text-[17px] font-semibold tracking-tight"><UiMoney :value="t.value" :tone="t.tone" /></dd>
+          </div>
+        </dl>
       </template>
     </header>
 
-    <main class="-mt-5 flex flex-1 flex-col rounded-t-[1.25rem] bg-bg px-6 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <main class="flex flex-1 flex-col px-5 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div class="mx-auto w-full max-w-sm">
-        <h1 class="text-[24px] leading-tight font-semibold tracking-tight text-ink">{{ title }}</h1>
-        <p v-if="subtitle" class="mt-1.5 text-[15px] text-ink-2">{{ subtitle }}</p>
+        <h1 class="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-balance text-ink">{{ title }}</h1>
+        <p v-if="subtitle" class="mt-2 text-[15px] text-ink-2">{{ subtitle }}</p>
         <div class="mt-7"><slot /></div>
       </div>
       <div v-if="$slots.footer" class="mx-auto mt-auto w-full max-w-sm pt-8"><slot name="footer" /></div>
     </main>
   </div>
 </template>
+
+<style scoped>
+.statement {
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.statement li {
+  animation: rise 700ms var(--ease-out-expo) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+</style>

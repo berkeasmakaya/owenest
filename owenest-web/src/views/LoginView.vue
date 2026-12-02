@@ -30,7 +30,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="Tekrar hoş geldin" subtitle="Kullanıcı adın ya da e-postanla gir.">
+  <AuthLayout title="Paranı tek yerden yönet." subtitle="Hesabına giriş yap.">
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <UiInput v-model="form.username" label="Kullanıcı adı veya e-posta" autocomplete="username" autocapitalize="none" required />
       <UiInput v-model="form.password" label="Şifre" type="password" autocomplete="current-password" required />
@@ -40,7 +40,7 @@ async function submit() {
     <template #footer>
       <p class="text-center text-[15px] text-ink-2">
         Hesabın yok mu?
-        <RouterLink :to="{ path: '/register', query: route.query }" class="font-medium text-brand hover:underline">Kayıt ol</RouterLink>
+        <RouterLink :to="{ path: '/register', query: route.query }" class="font-semibold text-ink underline">Kayıt ol</RouterLink>
       </p>
     </template>
   </AuthLayout>

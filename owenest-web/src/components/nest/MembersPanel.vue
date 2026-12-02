@@ -86,7 +86,7 @@ async function leave() {
             {{ status(m.id) }}
             <template v-if="!m.iban">
               ·
-              <RouterLink v-if="m.id === meId" to="/profile" class="font-medium text-brand hover:underline">IBAN ekle</RouterLink>
+              <RouterLink v-if="m.id === meId" to="/profile" class="font-medium text-brand underline">IBAN ekle</RouterLink>
               <template v-else>IBAN yok</template>
             </template>
           </p>

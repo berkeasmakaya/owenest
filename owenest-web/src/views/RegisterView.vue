@@ -35,8 +35,8 @@ async function submit() {
 <template>
   <AuthLayout
     compact
-    title="Hesap oluştur"
-    :subtitle="next?.startsWith('/join/') ? 'Hesabını oluştur, ardından seni davet edilen gruba ekleyelim.' : 'Bir dakikadan kısa sürer. Ardından evini ya da etkinliğini kur.'"
+    title="Hesabını oluştur."
+    :subtitle="next?.startsWith('/join/') ? 'Hesabını oluştur, ardından seni davet edilen gruba ekleyelim.' : 'Bir dakikadan kısa sürer.'"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <UiInput
@@ -70,7 +70,7 @@ async function submit() {
     <template #footer>
       <p class="text-center text-[15px] text-ink-2">
         Zaten hesabın var mı?
-        <RouterLink :to="{ path: '/login', query: route.query }" class="font-medium text-brand hover:underline">Giriş yap</RouterLink>
+        <RouterLink :to="{ path: '/login', query: route.query }" class="font-semibold text-ink underline">Giriş yap</RouterLink>
       </p>
     </template>
   </AuthLayout>

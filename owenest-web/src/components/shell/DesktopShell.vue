@@ -85,7 +85,7 @@ const linkBase = 'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] trans
         </RouterLink>
         <div v-if="nests.failed" class="px-3 py-2 text-sm text-ink-2">
           Gruplar yüklenemedi.
-          <button type="button" class="cursor-pointer font-medium text-brand hover:underline" @click="loadNests">Tekrar dene</button>
+          <button type="button" class="cursor-pointer font-medium text-brand underline" @click="loadNests">Tekrar dene</button>
         </div>
         <div v-else-if="!nests.loaded" class="space-y-2 px-3 pt-1" aria-hidden="true">
           <UiSkeleton v-for="i in 3" :key="i" class="h-8 bg-line!" />
