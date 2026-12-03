@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch, useId } from 'vue'
 import { Trash2 } from '@lucide/vue'
 import { api, errorText } from '../../lib/api'
-import { formatMoney, parseAmount } from '../../lib/format'
+import { dayWithSuffix, formatMoney, parseAmount } from '../../lib/format'
 import { expenseCategories, incomeCategories } from '../../lib/ledgerCategories'
 import { confirm } from '../../composables/useConfirm'
 import { toast } from '../../composables/useToast'
@@ -27,11 +27,34 @@ const kinds = [
   { value: 'income', label: 'Gelir' },
 ]
 const currencies = ['TRY', 'EUR', 'USD', 'GBP'].map((c) => ({ value: c, label: c }))
-const form = reactive({ kind: 'expense', amount: '', category: 'grocery', date: '', currency: 'TRY', note: '' })
+const counts = [2, 3, 4, 5, 6, 9, 10, 12, 18, 24, 36].map((n) => ({ value: n, label: `${n} taksit` }))
+const blank = () => ({ kind: 'expense', repeat: 'once', title: '', amount: '', count: 6, category: 'grocery', date: props.defaultDate, currency: props.defaultCurrency, note: '' })
+const form = reactive(blank())
 const error = ref('')
 const busy = ref(false)
+
+const iso = (d) => d.toLocaleDateString('sv-SE')
+const today = () => iso(new Date())
+const yearAhead = () => iso(new Date(Date.now() + 365 * 864e5))
+
+const editing = computed(() => !!props.transaction)
 const options = computed(() => (form.kind === 'income' ? incomeCategories : expenseCategories))
+const repeats = computed(() => [
+  { value: 'once', label: 'Tek sefer' },
+  { value: 'monthly', label: 'Her ay' },
+  ...(form.kind === 'expense' ? [{ value: 'installment', label: 'Taksitli' }] : []),
+])
 const amount = computed(() => parseAmount(form.amount))
+const installment = computed(() => form.repeat === 'installment')
+const perMonth = computed(() => (amount.value && installment.value ? (Math.floor((Number(amount.value) * 100) / form.count) / 100).toFixed(2) : null))
+const day = computed(() => Number(form.date?.slice(8, 10)) || 1)
+const maxDate = computed(() => (form.repeat === 'once' ? today() : yearAhead()))
+const dateLabel = computed(() => ({ once: 'Tarih', monthly: 'İlk kayıt', installment: 'İlk taksit' })[form.repeat])
+const dateHint = computed(() => {
+  if (form.repeat === 'once') return ''
+  const short = day.value > 28 ? ', kısa aylarda son gün' : ''
+  return `Her ayın ${dayWithSuffix(day.value)} eklenir${short}. Geçmiş aylar hemen eklenir.`
+})
 
 watch(open, (v) => {
   if (!v) return
@@ -39,28 +62,34 @@ watch(open, (v) => {
   const t = props.transaction
   Object.assign(
     form,
-    t
-      ? { kind: t.kind, amount: t.amount.replace('.', ','), category: t.category, date: t.date, currency: t.currency, note: t.note }
-      : { kind: 'expense', amount: '', category: 'grocery', date: props.defaultDate, currency: props.defaultCurrency, note: '' },
+    blank(),
+    t && { kind: t.kind, title: t.title, amount: t.amount.replace('.', ','), category: t.category, date: t.date, currency: t.currency, note: t.note },
   )
 })
 watch(
   () => form.kind,
   (kind) => {
     if (!options.value.some((c) => c.value === form.category)) form.category = kind === 'income' ? 'salary' : 'grocery'
+    if (kind === 'income' && form.repeat === 'installment') form.repeat = 'once'
   },
 )
 
 async function save() {
   if (!amount.value) return (error.value = 'Geçerli bir tutar gir, örn. 250,00')
+  if (form.date > maxDate.value) return (error.value = form.repeat === 'once' ? 'İleri tarihli kayıt eklenemez.' : 'Başlangıç en fazla bir yıl sonra olabilir.')
   busy.value = true
   error.value = ''
-  const body = { ...form, amount: amount.value, note: form.note.trim() }
+  const common = { kind: form.kind, title: form.title.trim(), amount: amount.value, category: form.category, currency: form.currency }
   try {
-    if (props.transaction) await api(`/ledger/transactions/${props.transaction.id}/`, { method: 'PUT', body })
-    else await api('/ledger/transactions/', { method: 'POST', body })
+    if (editing.value) {
+      await api(`/ledger/transactions/${props.transaction.id}/`, { method: 'PUT', body: { ...common, date: form.date, note: form.note.trim() } })
+    } else if (form.repeat === 'once') {
+      await api('/ledger/transactions/', { method: 'POST', body: { ...common, date: form.date, note: form.note.trim() } })
+    } else {
+      await api('/ledger/plans/', { method: 'POST', body: { ...common, start_date: form.date, count: installment.value ? form.count : null } })
+    }
     open.value = false
-    toast(props.transaction ? 'Kayıt güncellendi' : 'Kaydedildi', { tone: 'success' })
+    toast(editing.value ? 'Kayıt güncellendi' : { once: 'Kaydedildi', monthly: 'Her ay otomatik eklenecek', installment: 'Taksitli kayıt oluşturuldu' }[form.repeat], { tone: 'success' })
     emit('saved')
   } catch (err) {
     error.value = errorText(err)
@@ -83,13 +112,14 @@ async function remove() {
 </script>
 
 <template>
-  <UiOverlay v-model:open="open" :title="transaction ? 'Kaydı düzenle' : 'Kayıt ekle'" description="Sadece sen görürsün.">
+  <UiOverlay v-model:open="open" :title="editing ? 'Kaydı düzenle' : 'Kayıt ekle'" description="Sadece sen görürsün.">
     <form :id="formId" class="space-y-5 pt-1" @submit.prevent="save">
       <UiSegmented v-model="form.kind" label="Tür" :options="kinds" />
+      <UiInput v-model="form.title" label="Ne için?" placeholder="Örn. USB hub, maaş, internet" maxlength="120" />
       <div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
         <UiInput
           v-model="form.amount"
-          label="Tutar"
+          :label="installment ? 'Toplam tutar' : 'Tutar'"
           inputmode="decimal"
           placeholder="0,00"
           class="text-lg font-semibold"
@@ -97,6 +127,16 @@ async function remove() {
           required
         />
         <UiSelect v-model="form.currency" label="Para birimi" :options="currencies" />
+      </div>
+      <div v-if="!editing" class="space-y-3">
+        <UiSegmented v-model="form.repeat" label="Sıklık" :options="repeats" />
+        <div v-if="installment" class="grid grid-cols-[9rem_minmax(0,1fr)] items-end gap-3">
+          <UiSelect v-model="form.count" label="Taksit sayısı" :options="counts" />
+          <p class="pb-3 text-sm text-ink-2">
+            <template v-if="perMonth">Ayda <span class="font-semibold text-ink tabular">{{ formatMoney(perMonth, form.currency) }}</span></template>
+            <template v-else>Toplamı yaz, aylığa bölelim.</template>
+          </p>
+        </div>
       </div>
       <div>
         <p class="mb-1.5 text-sm font-medium text-ink-2">Kategori</p>
@@ -115,15 +155,15 @@ async function remove() {
           </button>
         </div>
       </div>
-      <UiInput v-model="form.date" label="Tarih" type="date" />
-      <UiInput v-model="form.note" label="Not" placeholder="İsteğe bağlı" maxlength="200" />
+      <UiInput v-model="form.date" :label="dateLabel" type="date" :max="maxDate" :hint="dateHint" />
+      <UiInput v-if="form.repeat === 'once'" v-model="form.note" label="Not" placeholder="İsteğe bağlı" maxlength="200" />
       <p v-if="error" role="alert" class="rounded-xl bg-neg-soft px-3.5 py-2.5 text-sm text-neg">{{ error }}</p>
     </form>
     <template #footer>
       <div class="flex gap-2">
-        <UiButton v-if="transaction" variant="ghost" :icon="Trash2" class="text-neg hover:text-neg" @click="remove">Sil</UiButton>
+        <UiButton v-if="editing" variant="ghost" :icon="Trash2" class="text-neg hover:text-neg" @click="remove">Sil</UiButton>
         <UiButton type="submit" :form="formId" class="flex-1" size="lg" :loading="busy" :disabled="!amount">
-          Kaydet<template v-if="amount"> · {{ formatMoney(amount, form.currency) }}</template>
+          Kaydet<template v-if="amount"> · <template v-if="installment">{{ form.count }} × {{ formatMoney(perMonth, form.currency) }}</template><template v-else>{{ formatMoney(amount, form.currency) }}{{ form.repeat === 'monthly' ? ' / ay' : '' }}</template></template>
         </UiButton>
       </div>
     </template>

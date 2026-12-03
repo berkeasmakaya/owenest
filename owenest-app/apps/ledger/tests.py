@@ -1,6 +1,12 @@
+from datetime import timedelta
+
 from django.test import TestCase
+from django.utils import timezone
 
 from apps.core.testing import client_for, make_nest, make_user
+
+from .models import Plan, Transaction, add_months
+from .services import run_plan
 
 
 class LedgerTests(TestCase):
@@ -111,3 +117,71 @@ class LedgerTests(TestCase):
         self.assertEqual(other.get(f"/api/v1/ledger/transactions/{tx['id']}/").status_code, 404)
         self.assertEqual(other.delete(f"/api/v1/ledger/transactions/{tx['id']}/").status_code, 404)
         self.assertEqual(other.get("/api/v1/ledger/transactions/").json()["results"], [])
+
+
+class PlanTests(TestCase):
+    def setUp(self):
+        self.user = make_user("berk")
+        self.client = client_for(self.user)
+        self.today = timezone.localdate()
+
+    def plan(self, **data):
+        payload = {
+            "kind": "expense",
+            "category": "tech",
+            "amount": "6000.00",
+            "start_date": self.today.isoformat(),
+            **data,
+        }
+        return self.client.post("/api/v1/ledger/plans/", payload, format="json")
+
+    def test_future_dated_transaction_is_rejected(self):
+        tomorrow = self.today + timedelta(days=1)
+        payload = {"kind": "expense", "amount": "10.00", "category": "food", "date": tomorrow.isoformat()}
+        res = self.client.post("/api/v1/ledger/transactions/", payload, format="json")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("date", res.json()["error"]["fields"])
+
+    def test_installments_split_and_only_due_ones_exist(self):
+        start = add_months(self.today, -2)
+        res = self.plan(title="USB hub", amount="1000.00", count=3, start_date=start.isoformat())
+        self.assertEqual(res.status_code, 201)
+        txs = list(Transaction.objects.order_by("seq"))
+        self.assertEqual([t.seq for t in txs], [1, 2, 3])
+        self.assertEqual([t.amount_minor for t in txs], [33334, 33333, 33333])
+        self.assertTrue(all(t.title == "USB hub" and t.date <= self.today for t in txs))
+        plan = Plan.objects.get()
+        self.assertFalse(plan.active)
+        listed = self.client.get("/api/v1/ledger/transactions/").json()["results"]
+        self.assertEqual({r["repeat"]["count"] for r in listed}, {3})
+
+    def test_monthly_plan_runs_each_month_and_skips_paused_months(self):
+        self.plan(kind="income", category="salary", amount="30000.00")
+        plan = Plan.objects.get()
+        self.assertEqual((plan.done, Transaction.objects.count()), (1, 1))
+        later = add_months(self.today, 1)
+        self.assertEqual(run_plan(plan.pk, later), 1)
+        self.client.patch(f"/api/v1/ledger/plans/{plan.pk}/", {"active": False}, format="json")
+        Plan.objects.filter(pk=plan.pk).update(next_run=add_months(self.today, -3))
+        self.client.patch(f"/api/v1/ledger/plans/{plan.pk}/", {"active": True}, format="json")
+        plan.refresh_from_db()
+        self.assertGreaterEqual(plan.next_run, self.today)
+
+    def test_future_start_creates_nothing_yet(self):
+        self.plan(count=6, start_date=(self.today + timedelta(days=10)).isoformat())
+        self.assertEqual(Transaction.objects.count(), 0)
+
+    def test_installments_only_for_expenses(self):
+        self.assertEqual(self.plan(kind="income", category="salary", count=3).status_code, 400)
+
+    def test_plans_are_private(self):
+        self.plan(count=3)
+        other = client_for(make_user("ali"))
+        self.assertEqual(other.get("/api/v1/ledger/plans/").json(), [])
+        pk = Plan.objects.get().pk
+        self.assertEqual(other.delete(f"/api/v1/ledger/plans/{pk}/").status_code, 404)
+
+    def test_deleting_plan_keeps_transactions(self):
+        self.plan(count=3)
+        self.client.delete(f"/api/v1/ledger/plans/{Plan.objects.get().pk}/")
+        self.assertEqual(Transaction.objects.count(), 1)

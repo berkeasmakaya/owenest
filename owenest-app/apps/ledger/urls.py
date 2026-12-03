@@ -5,6 +5,7 @@ from . import views
 
 router = SimpleRouter(use_regex_path=False)
 router.register("transactions", views.TransactionViewSet, basename="transaction")
+router.register("plans", views.PlanViewSet, basename="plan")
 
 urlpatterns = [
     path("overview/", views.overview),

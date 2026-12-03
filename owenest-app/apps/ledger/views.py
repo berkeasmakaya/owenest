@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -12,12 +13,19 @@ from apps.expenses.money import to_minor
 from apps.expenses.serializers import MinorAmountField, money_field
 from apps.nests.serializers import CURRENCIES
 
-from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, Budget, Transaction
+from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, Budget, Plan, Transaction, add_months
 from .selectors import group_shares, month_overview
+from .services import run_due_for, run_plan
 
 MONTH_RE = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 EXPENSE_KEYS = {k for k, _ in EXPENSE_CATEGORIES}
 INCOME_KEYS = {k for k, _ in INCOME_CATEGORIES}
+
+
+def check_category(kind, category):
+    allowed = INCOME_KEYS if kind == Transaction.Kind.INCOME else EXPENSE_KEYS
+    if category not in allowed:
+        raise ValidationError({"category": ["Bu tür için geçerli bir kategori seç."]})
 
 
 def parse_month(request):
@@ -37,21 +45,28 @@ class TransactionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Transaction
-        fields = ["id", "kind", "amount", "currency", "category", "date", "note", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = ["id", "kind", "amount", "currency", "category", "title", "date", "note", "plan", "created_at"]
+        read_only_fields = ["id", "plan", "created_at"]
+
+    def validate_date(self, value):
+        if value > timezone.localdate():
+            raise ValidationError("İleri tarihli kayıt eklenemez.")
+        return value
 
     def validate(self, attrs):
         kind = attrs.get("kind") or self.instance.kind
         category = attrs.get("category") or (self.instance.category if self.instance else "")
-        allowed = INCOME_KEYS if kind == Transaction.Kind.INCOME else EXPENSE_KEYS
-        if category not in allowed:
-            raise ValidationError({"category": ["Bu tür için geçerli bir kategori seç."]})
+        check_category(kind, category)
         attrs["category"] = category
         return attrs
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["amount"] = MinorAmountField().to_representation(instance.amount_minor)
+        plan = instance.plan
+        data["repeat"] = None
+        if plan is not None:
+            data["repeat"] = {"seq": instance.seq, "count": plan.count}
         return data
 
     def _with_minor(self, validated):
@@ -71,7 +86,9 @@ class TransactionViewSet(viewsets.ModelViewSet):
     lookup_value_converter = "int"
 
     def get_queryset(self):
-        qs = Transaction.objects.filter(owner=self.request.user)
+        qs = Transaction.objects.filter(owner=self.request.user).select_related("plan")
+        if self.action == "list":
+            run_due_for(self.request.user)
         if self.action == "list" and "month" in self.request.query_params:
             year, month = parse_month(self.request)
             qs = qs.filter(date__year=year, date__month=month)
@@ -79,6 +96,83 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+
+class PlanSerializer(serializers.ModelSerializer):
+    amount = money_field(write_only=True)
+    currency = serializers.ChoiceField(choices=CURRENCIES, default="TRY")
+    count = serializers.IntegerField(min_value=2, max_value=60, required=False, allow_null=True)
+
+    class Meta:
+        model = Plan
+        fields = [
+            "id", "kind", "title", "category", "amount", "currency", "count",
+            "start_date", "done", "next_run", "active", "created_at",
+        ]  # fmt: skip
+        read_only_fields = ["id", "done", "next_run", "created_at"]
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None:  # only pause/resume after creation
+            for name, field in fields.items():
+                if name != "active":
+                    field.read_only = True
+        return fields
+
+    def validate_start_date(self, value):
+        if value > timezone.localdate() + timedelta(days=366):
+            raise ValidationError("Başlangıç en fazla bir yıl sonra olabilir.")
+        if value < timezone.localdate() - timedelta(days=366 * 5):
+            raise ValidationError("Başlangıç çok eski.")
+        return value
+
+    def validate(self, attrs):
+        if self.instance is None:
+            check_category(attrs["kind"], attrs["category"])
+            if attrs.get("count") and attrs["kind"] != Transaction.Kind.EXPENSE:
+                raise ValidationError({"count": ["Taksit yalnızca giderde olur."]})
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["amount"] = MinorAmountField().to_representation(instance.amount_minor)
+        data["monthly"] = MinorAmountField().to_representation(instance.share(min(instance.done, 1)))
+        return data
+
+    def create(self, validated):
+        validated["amount_minor"] = to_minor(validated.pop("amount"))
+        validated["next_run"] = validated["start_date"]
+        return super().create(validated)
+
+    def update(self, instance, validated):
+        resumed = validated.get("active") and not instance.active
+        if resumed and instance.finished:
+            raise ValidationError({"active": ["Tüm taksitler tamamlandı."]})
+        if resumed and instance.count is None:
+            # Skip the months missed while paused.
+            today = timezone.localdate()
+            while instance.next_run < today:
+                instance.done += 1
+                instance.next_run = add_months(instance.start_date, instance.done)
+        return super().update(instance, validated)
+
+
+class PlanViewSet(viewsets.ModelViewSet):
+    serializer_class = PlanSerializer
+    lookup_value_converter = "int"
+    http_method_names = ["get", "post", "patch", "delete"]
+    pagination_class = None
+
+    def get_queryset(self):
+        return Plan.objects.filter(owner=self.request.user).order_by("-active", "-created_at")
+
+    def perform_create(self, serializer):
+        plan = serializer.save(owner=self.request.user)
+        run_plan(plan.pk)
+
+    def perform_update(self, serializer):
+        plan = serializer.save()
+        run_plan(plan.pk)
 
 
 class BudgetItem(serializers.Serializer):
@@ -118,6 +212,7 @@ def set_budgets(request):
 @api_view(["GET"])
 def overview(request):
     year, month = parse_month(request)
+    run_due_for(request.user)  # backstop if the daily task missed
     return Response(month_overview(request.user, year, month))
 
 

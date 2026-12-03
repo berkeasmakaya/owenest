@@ -10,6 +10,7 @@ import { useBreakpoint } from '../composables/useBreakpoint'
 import PageHeader from '../components/PageHeader.vue'
 import BudgetEditor from '../components/ledger/BudgetEditor.vue'
 import CategoryBars from '../components/ledger/CategoryBars.vue'
+import PlanList from '../components/ledger/PlanList.vue'
 import SpendingLine from '../components/ledger/SpendingLine.vue'
 import TransactionComposer from '../components/ledger/TransactionComposer.vue'
 import UiButton from '../components/ui/UiButton.vue'
@@ -36,6 +37,7 @@ const currency = ref('TRY')
 const tab = ref('list')
 const composer = ref({ open: false, transaction: null })
 const showBudget = ref(false)
+const plans = ref(null)
 
 const monthLabel = computed(() => new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(new Date(`${month.value}-01`)))
 const current = computed(() => overview.value?.currencies.find((c) => c.currency === currency.value) ?? null)
@@ -101,6 +103,17 @@ async function loadMore() {
 }
 const add = () => (composer.value = { open: true, transaction: null })
 const edit = (t) => (composer.value = { open: true, transaction: t })
+const txName = (t) => t.title || ledgerCategory[t.category]?.label
+function txMeta(t) {
+  const parts = t.title ? [ledgerCategory[t.category]?.label] : []
+  if (t.repeat) parts.push(t.repeat.count ? `Taksit ${t.repeat.seq}/${t.repeat.count}` : 'Her ay')
+  if (t.note) parts.push(t.note)
+  return parts.join(' · ')
+}
+function saved() {
+  load()
+  plans.value?.load()
+}
 
 watch(month, load)
 onMounted(load)
@@ -195,6 +208,7 @@ onMounted(load)
         <!-- Movements -->
         <section v-if="isDesktop || tab === 'list'" aria-label="Hareketler">
           <h2 v-if="isDesktop" class="mb-3 text-[15px] font-semibold">Hareketler</h2>
+          <PlanList ref="plans" class="mb-4" @changed="load" />
           <div v-if="empty" class="rounded-2xl border border-dashed border-line bg-surface">
             <UiEmpty :icon="WalletMinimal" title="Bu ay hareket yok" text="Maaşını, faturalarını ya da günlük harcamalarını ekle. Gruplardaki payların burada kendiliğinden görünür.">
               <UiButton :icon="Plus" @click="add">Kayıt ekle</UiButton>
@@ -210,8 +224,8 @@ onMounted(load)
                       <component :is="ledgerCategory[r.item.category]?.icon" class="size-[18px]" aria-hidden="true" />
                     </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate font-medium">{{ ledgerCategory[r.item.category]?.label }}</span>
-                      <span v-if="r.item.note" class="block truncate text-sm text-ink-3">{{ r.item.note }}</span>
+                      <span class="block truncate font-medium">{{ txName(r.item) }}</span>
+                      <span v-if="txMeta(r.item)" class="block truncate text-sm text-ink-3">{{ txMeta(r.item) }}</span>
                     </span>
                     <span class="font-semibold tabular" :class="r.item.kind === 'income' && 'text-pos'">
                       {{ r.item.kind === 'income' ? '+' : '−' }}{{ money(r.item.amount, r.item.currency) }}
@@ -263,6 +277,6 @@ onMounted(load)
     <Plus class="size-5" aria-hidden="true" />Kayıt
   </button>
 
-  <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" @saved="load" />
+  <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" @saved="saved" />
   <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" @saved="load" />
 </template>

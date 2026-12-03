@@ -110,6 +110,7 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = "Europe/Istanbul"
 CELERY_BEAT_SCHEDULE = {
     "recurring-expenses": {"task": "apps.recurring.tasks.run_due", "schedule": crontab(hour=6, minute=0)},
+    "ledger-plans": {"task": "apps.ledger.tasks.run_due_plans", "schedule": crontab(hour=6, minute=5)},
     "debt-reminders": {
         "task": "apps.notifications.tasks.weekly_debt_reminders",
         "schedule": crontab(hour=10, minute=0, day_of_week=1),
