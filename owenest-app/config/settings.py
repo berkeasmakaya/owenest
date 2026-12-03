@@ -110,7 +110,7 @@ CELERY_TASK_SOFT_TIME_LIMIT = 100
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = "Europe/Istanbul"
 CELERY_BEAT_SCHEDULE = {
-    "recurring-expenses": {"task": "apps.recurring.tasks.run_due", "schedule": crontab(hour=6, minute=0)},
+    # "recurring-expenses" paused: group repeats hidden for now.
     "ledger-plans": {"task": "apps.ledger.tasks.run_due_plans", "schedule": crontab(hour=6, minute=5)},
     "savings-prices": {"task": "apps.savings.tasks.refresh_prices", "schedule": crontab(minute="*/20")},
     "debt-reminders": {

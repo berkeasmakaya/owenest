@@ -18,7 +18,6 @@ import ExpenseRows from '../components/nest/ExpenseRows.vue'
 import InvitePanel from '../components/nest/InvitePanel.vue'
 import MembersPanel from '../components/nest/MembersPanel.vue'
 import NestSettingsOverlay from '../components/nest/NestSettingsOverlay.vue'
-import RecurringList from '../components/nest/RecurringList.vue'
 import OpenItems from '../components/nest/OpenItems.vue'
 import SettleOverlay from '../components/nest/SettleOverlay.vue'
 import UiButton from '../components/ui/UiButton.vue'
@@ -45,7 +44,6 @@ const loadError = ref('')
 const category = ref('')
 const tab = ref('expenses')
 const activity = ref(null)
-const recurring = ref(null)
 const openItems = ref(null)
 
 const composer = ref({ open: false, expense: null })
@@ -108,7 +106,6 @@ async function openPayment(p) {
 async function refresh() {
   await Promise.all([load(), nests.load({ force: true }).catch(() => {})])
   activity.value?.refresh()
-  recurring.value?.load()
   openItems.value?.load()
 }
 
@@ -213,7 +210,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
 
         <template v-if="tab === 'expenses'">
-          <RecurringList ref="recurring" :nest="nest" :me-id="me" />
           <ExpenseRows v-if="expenses.length || payments.length" :expenses="expenses" :payments="payments" :until="until" :nest="nest" :me-id="me" @open="openExpense" @payment="openPayment" />
           <div v-else class="rounded-2xl border border-dashed border-line bg-surface">
             <UiEmpty

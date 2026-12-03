@@ -11,7 +11,6 @@ import UiButton from '../ui/UiButton.vue'
 import UiInput from '../ui/UiInput.vue'
 import UiOverlay from '../ui/UiOverlay.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
-import UiSwitch from '../ui/UiSwitch.vue'
 import MemberChip from './MemberChip.vue'
 
 const formId = useId()
@@ -47,7 +46,6 @@ const blank = () => ({
   date: today(),
   note: '',
   showNote: false,
-  repeat: false,
   multiPayer: false,
   payer: props.meId,
   payerAmounts: {},
@@ -105,7 +103,6 @@ const people = computed(() => {
 const nameOf = (id) => (id === props.meId ? 'Sen' : (people.value.find((m) => m.id === id)?.label ?? '?'))
 
 const preview = computed(() => previewSplit(form))
-const repeatDay = computed(() => Number(form.date?.slice(8, 10)) || 1)
 const total = computed(() => preview.value.total ?? null)
 const payerCheck = computed(() => {
   if (!form.multiPayer || total.value === null) return { ok: true }
@@ -182,15 +179,8 @@ async function save() {
     const saved = props.expense
       ? await api(`${base}${props.expense.id}/`, { method: 'PUT', body: payload() })
       : await api(base, { method: 'POST', body: payload(), headers: { 'Idempotency-Key': idemKey } })
-    if (!props.expense && form.repeat) {
-      const { title, date, ...template } = payload()
-      await api(`/nests/${props.nest.id}/recurring/`, {
-        method: 'POST',
-        body: { title, template, day_of_month: repeatDay.value },
-      }).catch((err) => toast(`Harcama eklendi ama tekrar kurulamadı: ${errorText(err)}`, { tone: 'error' }))
-    }
     open.value = false
-    toast(props.expense ? 'Harcama güncellendi' : form.repeat ? 'Harcama eklendi, her ay tekrarlanacak' : 'Harcama eklendi', { tone: 'success' })
+    toast(props.expense ? 'Harcama güncellendi' : 'Harcama eklendi', { tone: 'success' })
     emit('saved', saved)
   } catch (err) {
     error.value = errorText(err)
@@ -411,13 +401,6 @@ async function save() {
         </ul>
       </section>
 
-      <UiSwitch
-        v-if="!expense"
-        v-model="form.repeat"
-        label="Her ay tekrarla"
-        :description="`Her ayın ${repeatDay}. günü otomatik eklenir${repeatDay > 28 ? '; daha kısa aylarda ayın son günü' : ''}. Kira ve faturalar için.`"
-        class="rounded-xl border border-line px-3.5"
-      />
 
       <div>
         <button v-if="!form.showNote" type="button" class="flex cursor-pointer items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink" @click="form.showNote = true">
