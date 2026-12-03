@@ -62,11 +62,20 @@ export function dayWithSuffix(n) {
 }
 
 // Live input text: "16000,5" -> "16.000,5"; a typed "." becomes the decimal comma.
-export function groupAmount(text, { decimalDot = false } = {}) {
+export function groupAmount(text, { decimalDot = false, decimals = 2 } = {}) {
   let raw = String(text ?? '').replace(/[^\d.,]/g, '')
-  if (decimalDot && !raw.includes(',')) raw = raw.replace(/\.(?=\d{0,2}$)/, ',')
+  if (decimalDot && !raw.includes(',')) raw = raw.replace(new RegExp(`\\.(?=\\d{0,${decimals}}$)`), ',')
   raw = raw.replace(/\./g, '')
   const [int, ...rest] = raw.split(',')
   const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return rest.length ? `${grouped},${rest.join('').slice(0, 2)}` : grouped
+  return rest.length ? `${grouped},${rest.join('').slice(0, decimals)}` : grouped
+}
+
+// Like parseAmount but for quantities and unit prices (up to 6 decimals).
+export function parseQuantity(input) {
+  const raw = String(input ?? '').replace(/[\s₺€$£]/g, '')
+  if (!raw) return null
+  const normalized = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw
+  if (!/^\d+(\.\d{1,6})?$/.test(normalized) || Number(normalized) <= 0) return null
+  return normalized
 }

@@ -14,6 +14,7 @@ const open = defineModel('open', { type: Boolean, default: false })
 const props = defineProps({
   currency: { type: String, required: true },
   current: { type: Object, default: null },
+  savingsTarget: { type: String, default: null },
 })
 const emit = defineEmits(['saved'])
 const values = reactive({})
@@ -27,6 +28,8 @@ watch(open, (v) => {
   const cats = Object.fromEntries((props.current?.categories ?? []).filter((c) => c.budget).map((c) => [c.category, c.budget]))
   values[''] = props.current?.budget ? String(props.current.budget).replace('.', ',') : ''
   for (const c of expenseCategories) values[c.value] = cats[c.value] ? String(cats[c.value]).replace('.', ',') : ''
+  if (props.currency === 'TRY') values._savings = props.savingsTarget ? String(props.savingsTarget).replace('.', ',') : ''
+  else delete values._savings
 })
 
 async function save() {
@@ -55,6 +58,15 @@ async function save() {
   <UiOverlay v-model:open="open" title="Aylık bütçe" :description="`Her ay için geçerli limitler (${currency}). Boş bırakılan kategoride limit yok.`">
     <form :id="formId" class="space-y-5 pt-1" @submit.prevent="save">
       <UiInput v-model="values['']" label="Toplam aylık bütçe" inputmode="decimal" placeholder="Limit yok" :suffix="symbol(currency)" class="text-lg font-semibold" />
+      <UiInput
+        v-if="currency === 'TRY'"
+        v-model="values._savings"
+        label="Aylık birikim hedefi"
+        inputmode="decimal"
+        placeholder="Hedef yok"
+        suffix="₺"
+        hint="Limit değil: her ay birikime ayırmak istediğin tutar. Cüzdanda ilerlemesini görürsün."
+      />
       <div>
         <p class="mb-2 text-sm font-medium text-ink-2">Kategori limitleri</p>
         <div class="divide-y divide-line rounded-xl border border-line">

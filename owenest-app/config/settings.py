@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.activity",
     "apps.notifications",
     "apps.recurring",
+    "apps.savings",
 ]
 
 MIDDLEWARE = [
@@ -111,6 +112,7 @@ CELERY_TIMEZONE = "Europe/Istanbul"
 CELERY_BEAT_SCHEDULE = {
     "recurring-expenses": {"task": "apps.recurring.tasks.run_due", "schedule": crontab(hour=6, minute=0)},
     "ledger-plans": {"task": "apps.ledger.tasks.run_due_plans", "schedule": crontab(hour=6, minute=5)},
+    "savings-prices": {"task": "apps.savings.tasks.refresh_prices", "schedule": crontab(minute="*/20")},
     "debt-reminders": {
         "task": "apps.notifications.tasks.weekly_debt_reminders",
         "schedule": crontab(hour=10, minute=0, day_of_week=1),

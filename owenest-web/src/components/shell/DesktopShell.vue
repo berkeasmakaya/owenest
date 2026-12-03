@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import { Bell, House, Moon, Plus, Sun, SunMoon, Tent, Wallet } from '@lucide/vue'
+import { Bell, House, Moon, PiggyBank, Plus, Sun, SunMoon, Tent, Wallet } from '@lucide/vue'
 import { useNotifications } from '../../stores/notifications'
 import UiBadge from '../ui/UiBadge.vue'
 import { useAuth } from '../../stores/auth'
@@ -23,6 +23,7 @@ onMounted(() => {
 const nav = [
   { to: '/', label: 'Genel bakış', icon: House },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet },
+  { to: '/birikim', label: 'Birikim', icon: PiggyBank },
   { to: '/notifications', label: 'Bildirimler', icon: Bell, badge: true },
 ]
 const themes = { system: SunMoon, light: Sun, dark: Moon }

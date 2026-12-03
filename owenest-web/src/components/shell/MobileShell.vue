@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import { Bell, House, User, Wallet } from '@lucide/vue'
+import { Bell, House, PiggyBank, User, Wallet } from '@lucide/vue'
 import { useNotifications } from '../../stores/notifications'
 import UiBadge from '../ui/UiBadge.vue'
 
@@ -10,6 +10,7 @@ onMounted(() => notifications.start())
 const tabs = [
   { to: '/', label: 'Gruplar', icon: House, match: (p) => p === '/' || p.startsWith('/nests') },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet, match: (p) => p.startsWith('/ledger') },
+  { to: '/birikim', label: 'Birikim', icon: PiggyBank, match: (p) => p.startsWith('/birikim') },
   { to: '/notifications', label: 'Bildirimler', icon: Bell, match: (p) => p.startsWith('/notifications'), badge: true },
   { to: '/profile', label: 'Profil', icon: User, match: (p) => p.startsWith('/profile') },
 ]

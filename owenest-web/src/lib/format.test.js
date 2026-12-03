@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayWithSuffix, groupAmount, parseAmount } from './format.js'
+import { dayWithSuffix, groupAmount, parseAmount, parseQuantity } from './format.js'
 
 describe('parseAmount', () => {
   it.each([
@@ -42,5 +42,16 @@ describe('groupAmount', () => {
   })
   it('round-trips through parseAmount', () => {
     expect(parseAmount(groupAmount('16000,50'))).toBe('16000.50')
+  })
+})
+
+describe('quantities', () => {
+  it('allows more decimals', () => {
+    expect(groupAmount('34,56789', { decimals: 6 })).toBe('34,56789')
+    expect(groupAmount('1.250.', { decimalDot: true, decimals: 6 })).toBe('1.250,')
+    expect(parseQuantity('1.250,5')).toBe('1250.5')
+    expect(parseQuantity('0,000001')).toBe('0.000001')
+    expect(parseQuantity('0')).toBe(null)
+    expect(parseQuantity('20')).toBe('20')
   })
 })

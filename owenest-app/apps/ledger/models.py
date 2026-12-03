@@ -31,6 +31,7 @@ INCOME_CATEGORIES = [
     ("other_income", "Diğer gelir"),
 ]
 CATEGORY_LABELS = dict(EXPENSE_CATEGORIES + INCOME_CATEGORIES)
+SAVINGS_BUDGET = "_savings"  # monthly amount to set aside, TRY
 
 
 class Transaction(models.Model):

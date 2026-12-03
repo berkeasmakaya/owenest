@@ -5,8 +5,9 @@ from django.db.models import Sum
 
 from apps.expenses.models import ExpenseShare
 from apps.expenses.money import from_minor
+from apps.savings.models import CashMove
 
-from .models import Budget, Transaction
+from .models import SAVINGS_BUDGET, Budget, Transaction
 
 
 def _empty():
@@ -50,7 +51,11 @@ def month_overview(user, year, month):
         daily[currency][day.day] += total
 
     budgets = defaultdict(dict)
+    savings_target = None
     for b in Budget.objects.filter(owner=user):
+        if b.category == SAVINGS_BUDGET:
+            savings_target = b.amount_minor
+            continue
         budgets[b.currency][b.category] = b.amount_minor
         data[b.currency]  # show budgeted currencies even with no spending
 
@@ -90,7 +95,22 @@ def month_overview(user, year, month):
                 "cumulative": series,
             }
         )
-    return {"month": f"{year:04d}-{month:02d}", "days": days, "currencies": result}
+    moves = dict(
+        CashMove.objects.filter(owner=user, date__year=year, date__month=month)
+        .values_list("direction")
+        .annotate(t=Sum("amount_minor"))
+        .order_by()
+    )
+    saved = moves.get(CashMove.Direction.IN, 0) - moves.get(CashMove.Direction.OUT, 0)
+    return {
+        "month": f"{year:04d}-{month:02d}",
+        "days": days,
+        "currencies": result,
+        "savings": {
+            "moved": from_minor(saved),
+            "target": from_minor(savings_target) if savings_target else None,
+        },
+    }
 
 
 def group_shares(user, year, month, limit=200):

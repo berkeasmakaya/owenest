@@ -262,3 +262,24 @@ class DebtTests(TestCase):
         self.client.post("/api/v1/ledger/loans/", body, format="json")
         tr = self.client.get("/api/v1/ledger/overview/?month=2026-11").json()["currencies"]
         self.assertEqual(tr, [])
+
+
+class SavingsInWalletTests(TestCase):
+    def test_moves_and_target_show_in_overview_without_touching_net(self):
+        user = make_user("berk")
+        client = client_for(user)
+        client.post(
+            "/api/v1/savings/moves/", {"direction": "in", "amount": "10000", "date": "2026-11-05"}, format="json"
+        )
+        client.post(
+            "/api/v1/savings/moves/", {"direction": "out", "amount": "2500", "date": "2026-11-20"}, format="json"
+        )
+        body = {
+            "currency": "TRY",
+            "items": [{"category": "_savings", "amount": "15000"}, {"category": "", "amount": "40000"}],
+        }
+        self.assertEqual(client.put("/api/v1/ledger/budgets/", body, format="json").status_code, 204)
+        data = client.get("/api/v1/ledger/overview/?month=2026-11").json()
+        self.assertEqual(data["savings"], {"moved": "7500.00", "target": "15000.00"})
+        tr = data["currencies"][0]
+        self.assertEqual((tr["net"], tr["budget"], tr["categories"]), ("0.00", "40000.00", []))

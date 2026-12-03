@@ -14,7 +14,7 @@ from apps.expenses.serializers import MinorAmountField, money_field
 from apps.nests.serializers import CURRENCIES
 
 from .debts import open_debts
-from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, Budget, Loan, Plan, Transaction, add_months
+from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVINGS_BUDGET, Budget, Loan, Plan, Transaction, add_months
 from .selectors import group_shares, month_overview
 from .services import run_due_for, run_plan
 
@@ -241,14 +241,14 @@ class BudgetItem(serializers.Serializer):
     amount = money_field(required=False, allow_null=True)
 
     def validate_category(self, value):
-        if value and value not in EXPENSE_KEYS:
+        if value and value not in EXPENSE_KEYS and value != SAVINGS_BUDGET:
             raise ValidationError("Geçersiz kategori.")
         return value
 
 
 class BudgetSet(serializers.Serializer):
     currency = serializers.ChoiceField(choices=CURRENCIES)
-    items = BudgetItem(many=True, max_length=len(EXPENSE_CATEGORIES) + 1)
+    items = BudgetItem(many=True, max_length=len(EXPENSE_CATEGORIES) + 2)
 
 
 @extend_schema(request=BudgetSet, responses={204: None})

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, ChevronRight, Plus, Target, TriangleAlert, UsersRound, WalletMinimal } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, PiggyBank, Plus, Target, TriangleAlert, UsersRound, WalletMinimal } from '@lucide/vue'
 import { api, errorText, nextPath } from '../lib/api'
 import { formatDate, formatMoney } from '../lib/format'
 import { ledgerCategory } from '../lib/ledgerCategories'
@@ -33,6 +33,7 @@ const month = computed({
 const overview = ref(null)
 const transactions = ref([])
 const shares = ref([])
+const savingMoves = ref([])
 const next = ref(null)
 const error = ref('')
 const currency = ref('TRY')
@@ -67,6 +68,7 @@ const days = computed(() => {
   const rows = [
     ...transactions.value.map((t) => ({ type: 'tx', key: `t${t.id}`, date: t.date, item: t })),
     ...shares.value.map((s) => ({ type: 'share', key: `s${s.expense_id}`, date: s.date, item: s })),
+    ...savingMoves.value.map((m) => ({ type: 'save', key: `v${m.id}`, date: m.date, item: m })),
   ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   const out = []
   for (const row of rows) {
@@ -75,7 +77,15 @@ const days = computed(() => {
   }
   return out
 })
-const empty = computed(() => overview.value && !transactions.value.length && !shares.value.length)
+const empty = computed(() => overview.value && !transactions.value.length && !shares.value.length && !savingMoves.value.length)
+// Savings are TRY only; shown beside the result, not inside it.
+const savings = computed(() => {
+  const sv = overview.value?.savings
+  if (!sv || currency.value !== 'TRY' || (!Number(sv.moved) && !sv.target)) return null
+  const moved = Number(sv.moved)
+  const target = sv.target ? Number(sv.target) : null
+  return { moved, target, pct: target ? Math.min(100, Math.max(0, (moved / target) * 100)) : null }
+})
 
 function shift(delta) {
   const d = new Date(`${month.value}-01T12:00:00`)
@@ -87,13 +97,15 @@ async function load() {
   error.value = ''
   const q = `?month=${month.value}`
   try {
-    const [o, page, s, d] = await Promise.all([
+    const [o, page, s, d, m] = await Promise.all([
       api(`/ledger/overview/${q}`),
       api(`/ledger/transactions/${q}`),
       api(`/ledger/group-shares/${q}`),
       api('/ledger/debts/'),
+      api(`/savings/moves/${q}`).catch(() => []),
     ])
     debts.value = d
+    savingMoves.value = m
     overview.value = o
     transactions.value = page.results
     next.value = nextPath(page.next)
@@ -206,6 +218,17 @@ onMounted(load)
           <span v-if="isDesktop" class="ml-auto text-ink-3">Gelir-giderden ayrı tutulur</span>
           <ChevronRight v-else class="ml-auto size-4 shrink-0 text-ink-3" aria-hidden="true" />
         </button>
+        <RouterLink v-if="savings" to="/birikim" class="mt-3 block border-t border-line pt-3 text-sm">
+          <span class="flex items-center gap-2">
+            <PiggyBank class="size-4 text-ink-3" aria-hidden="true" />
+            <span class="whitespace-nowrap text-ink-3">Birikime ayrılan</span>
+            <span class="font-medium whitespace-nowrap tabular">{{ money(savings.moved) }}</span>
+            <span v-if="savings.target" class="ml-auto whitespace-nowrap text-ink-3 tabular" :title="`Aylık hedef ${money(savings.target)}`">hedef: %{{ Math.round(savings.pct) }}</span>
+          </span>
+          <span v-if="savings.target" class="mt-2 block h-1.5 overflow-hidden rounded-full bg-brand-soft" aria-hidden="true">
+            <span class="block h-full rounded-full" :class="savings.pct >= 100 ? 'bg-pos' : 'bg-brand'" :style="{ width: `${savings.pct}%` }"></span>
+          </span>
+        </RouterLink>
         <div v-if="meter" class="mt-5">
           <div class="mb-1.5 flex items-center justify-between gap-3 text-sm whitespace-nowrap">
             <span class="flex items-center gap-1.5 text-ink-2">
@@ -266,6 +289,16 @@ onMounted(load)
                       {{ r.item.kind === 'income' ? '+' : '−' }}{{ money(r.item.amount, r.item.currency) }}
                     </span>
                   </button>
+                  <RouterLink v-else-if="r.type === 'save'" to="/birikim" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
+                      <PiggyBank class="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate font-medium">{{ r.item.direction === 'in' ? 'Birikime ayrıldı' : 'Birikimden geldi' }}</span>
+                      <span class="block truncate text-sm text-ink-3">{{ r.item.note || 'Birikim' }}</span>
+                    </span>
+                    <span class="font-semibold tabular text-ink-2">{{ r.item.direction === 'in' ? '−' : '+' }}{{ money(r.item.amount, 'TRY') }}</span>
+                  </RouterLink>
                   <RouterLink v-else :to="`/nests/${r.item.nest_id}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
                     <span class="relative grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
                       <component :is="categoryMap[r.item.category]?.icon" class="size-[18px]" aria-hidden="true" />
@@ -321,5 +354,5 @@ onMounted(load)
 
   <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" @saved="saved" />
   <LoanComposer v-model:open="loanComposer.open" :loan="loanComposer.loan" :default-currency="currency" @saved="loanSaved" />
-  <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" @saved="load" />
+  <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" :savings-target="overview?.savings?.target ?? null" @saved="load" />
 </template>

@@ -11,6 +11,7 @@ const props = defineProps({
   suffix: { type: String, default: '' },
   hideLabel: Boolean,
   type: { type: String, default: 'text' },
+  decimals: { type: Number, default: 2 },
 })
 defineOptions({ inheritAttrs: false })
 const id = useId()
@@ -22,15 +23,15 @@ const inputType = computed(() => (isPassword.value && shown.value ? 'text' : pro
 const attrs = useAttrs()
 const isAmount = computed(() => attrs.inputmode === 'decimal')
 
-// API values like "16000.00" read the dot as decimal.
-const shownValue = computed(() => (isAmount.value && model.value !== '' ? groupAmount(String(model.value), { decimalDot: true }) : model.value))
+// API values like "16000.00" read the dot as decimal; pass commas when decimals > 2.
+const shownValue = computed(() => (isAmount.value && model.value !== '' ? groupAmount(String(model.value), { decimalDot: props.decimals <= 2, decimals: props.decimals }) : model.value))
 
 function onInput(e) {
   const input = e.target
   if (!isAmount.value) return (model.value = input.value)
   const before = input.value
   const caret = input.selectionStart ?? before.length
-  const next = groupAmount(before, { decimalDot: e.data === '.' })
+  const next = groupAmount(before, { decimalDot: e.data === '.', decimals: props.decimals })
   const typedComma = e.data === '.' && next.includes(',') && !before.includes(',')
   const kept = before.slice(0, caret).replace(/[^\d,]/g, '').length + (typedComma ? 1 : 0)
   input.value = next
