@@ -68,6 +68,18 @@ class RecurringTests(TestCase):
         self.assertEqual(run_one(r.pk, today=date(2026, 11, 3)), 0)  # not due again
         self.assertTrue(Notification.objects.filter(user=self.ali, verb="recurring.created").exists())
 
+    def test_each_member_hears_their_share_and_payer(self):
+        self.create(user=self.berk)  # berk sets it up, ali pays the landlord
+        r = RecurringExpense.objects.get()
+        r.next_run = date(2026, 11, 1)
+        r.save()
+        run_one(r.pk, today=date(2026, 11, 1))
+        berk = Notification.objects.get(user=self.berk, verb="recurring.created").data
+        self.assertEqual((berk["share"], berk["owes"], berk["payer"]), ("9000.00", True, self.ali.label))
+        ali = Notification.objects.get(user=self.ali, verb="recurring.created").data
+        self.assertEqual((ali["owes"], ali["payer"]), (False, ""))
+        self.assertFalse(Notification.objects.filter(verb="expense.created").exists())
+
     def test_end_of_month_runs_in_short_months(self):
         self.create(day_of_month=31)
         r = RecurringExpense.objects.get()

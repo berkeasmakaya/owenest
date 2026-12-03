@@ -24,7 +24,9 @@ export function notificationText(n, meId) {
     case 'member.joined':
       return `${actor}, ${nest} grubuna katıldı`
     case 'recurring.created':
-      return `Düzenli harcama eklendi: “${d.title}” · ${nest}`
+      if (d.owes && d.payer) return `“${d.title}” bu ay eklendi · ${nest}. Payın ${money(d.share)}, ödeyeceğin kişi: ${d.payer}`
+      if (d.owes) return `“${d.title}” bu ay eklendi · ${nest}. Payın ${money(d.share)}`
+      return `“${d.title}” bu ay eklendi · ${nest}`
     case 'recurring.failed':
       return `“${d.title}” düzenli harcaması durduruldu: ${d.reason}`
     default:

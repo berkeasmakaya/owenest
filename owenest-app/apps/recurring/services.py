@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.expenses import services as expense_services
+from apps.expenses.money import from_minor
 from apps.expenses.serializers import ExpenseInput
 from apps.notifications.services import notify
 
@@ -48,10 +49,12 @@ def run_one(recurring_id, today=None):
                 return _stop(r, "Oluşturan kişi artık grupta değil.")
             try:
                 with transaction.atomic():
-                    expense = expense_services.create_expense(r.nest, r.created_by, _expense_data(r, r.next_run))
+                    expense = expense_services.create_expense(
+                        r.nest, r.created_by, _expense_data(r, r.next_run), quiet=True
+                    )
             except ValidationError as exc:
                 return _stop(r, _message(exc))
-            notify([r.created_by_id], "recurring.created", nest=r.nest, expense_id=expense.pk, title=r.title)
+            _notify_shares(r, expense)
             r.next_run = next_occurrence(r.day_of_month, r.next_run)
             created += 1
         if r.next_run <= today:
@@ -59,6 +62,26 @@ def run_one(recurring_id, today=None):
         r.last_error = ""
         r.save(update_fields=["next_run", "last_error"])
         return created
+
+
+def _notify_shares(r, expense):
+    """Tell each person their share and who to pay."""
+    payers = list(expense.payers.select_related("user"))
+    payer_ids = {p.user_id for p in payers}
+    payer = payers[0].user.label if len(payers) == 1 else ""
+    shares = dict(expense.shares.values_list("user_id", "amount_minor"))
+    for uid in payer_ids | set(shares) | {r.created_by_id}:
+        notify(
+            [uid],
+            "recurring.created",
+            nest=r.nest,
+            expense_id=expense.pk,
+            title=r.title,
+            share=from_minor(shares.get(uid, 0)),
+            currency=r.nest.currency,
+            payer="" if uid in payer_ids else payer,
+            owes=uid not in payer_ids and shares.get(uid, 0) > 0,
+        )
 
 
 def _message(exc):

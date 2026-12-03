@@ -10,6 +10,7 @@ import { useBreakpoint } from '../composables/useBreakpoint'
 import PageHeader from '../components/PageHeader.vue'
 import BudgetEditor from '../components/ledger/BudgetEditor.vue'
 import CategoryBars from '../components/ledger/CategoryBars.vue'
+import GroupBalances from '../components/ledger/GroupBalances.vue'
 import PlanList from '../components/ledger/PlanList.vue'
 import SpendingLine from '../components/ledger/SpendingLine.vue'
 import TransactionComposer from '../components/ledger/TransactionComposer.vue'
@@ -110,6 +111,11 @@ function txMeta(t) {
   if (t.note) parts.push(t.note)
   return parts.join(' · ')
 }
+function shareMeta(s) {
+  if (s.paid_by_me) return 'sen ödedin'
+  if (s.paid_by?.length === 1) return `${s.paid_by[0]} ödedi`
+  return 'grup payın'
+}
 function saved() {
   load()
   plans.value?.load()
@@ -208,6 +214,7 @@ onMounted(load)
         <!-- Movements -->
         <section v-if="isDesktop || tab === 'list'" aria-label="Hareketler">
           <h2 v-if="isDesktop" class="mb-3 text-[15px] font-semibold">Hareketler</h2>
+          <GroupBalances class="mb-4" />
           <PlanList ref="plans" class="mb-4" @changed="load" />
           <div v-if="empty" class="rounded-2xl border border-dashed border-line bg-surface">
             <UiEmpty :icon="WalletMinimal" title="Bu ay hareket yok" text="Maaşını, faturalarını ya da günlük harcamalarını ekle. Gruplardaki payların burada kendiliğinden görünür.">
@@ -240,7 +247,7 @@ onMounted(load)
                     </span>
                     <span class="min-w-0 flex-1">
                       <span class="block truncate font-medium">{{ r.item.title }}</span>
-                      <span class="block truncate text-sm text-ink-3">{{ r.item.nest_name }} · grup payın</span>
+                      <span class="block truncate text-sm text-ink-3">{{ r.item.nest_name }} · {{ shareMeta(r.item) }}</span>
                     </span>
                     <span class="font-semibold tabular">−{{ money(r.item.amount, r.item.currency) }}</span>
                   </RouterLink>

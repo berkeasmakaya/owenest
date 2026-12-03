@@ -132,7 +132,7 @@ def _member_ids(nest):
 
 
 @transaction.atomic
-def create_expense(nest, actor, data):
+def create_expense(nest, actor, data, *, quiet=False):
     _lock_nest(nest.pk)
     try:
         split = build_split(data, _member_ids(nest))
@@ -150,7 +150,8 @@ def create_expense(nest, actor, data):
     )
     _write_parts(expense, split)
     record(nest, actor, "expense.created", expense.pk, **_summary(expense))
-    _notify_expense(expense, actor, "expense.created", _involved(expense))
+    if not quiet:
+        _notify_expense(expense, actor, "expense.created", _involved(expense))
     balances.invalidate(nest.pk)
     return expense
 

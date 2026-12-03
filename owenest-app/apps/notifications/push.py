@@ -28,6 +28,15 @@ def _client():
     return AuthorizedSession(creds), url
 
 
+def _recurring_body(d):
+    title = d.get("title", "")
+    if d.get("owes") and d.get("payer"):
+        return f"{title} bu ay eklendi. Payını ödeyeceğin kişi: {d['payer']}."
+    if d.get("owes"):
+        return f"{title} bu ay eklendi. Payın cüzdanına yazıldı."
+    return f"{title} bu ay eklendi."
+
+
 def push_text(n):
     """Title and body without amounts or IBANs."""
     actor = n.actor.label if n.actor_id else "Biri"
@@ -41,7 +50,7 @@ def push_text(n):
         "reminder.weekly": "Bu grupta açık borcun var",
         "reminder.nudge": f"{actor} borcunu hatırlattı",
         "member.joined": f"{actor} gruba katıldı",
-        "recurring.created": f"Düzenli harcama eklendi: {d.get('title', '')}",
+        "recurring.created": _recurring_body(d),
         "recurring.failed": f"Düzenli harcama durduruldu: {d.get('title', '')}",
     }
     return title, bodies.get(n.verb, "Yeni bir gelişme var")

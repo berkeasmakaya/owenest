@@ -97,6 +97,7 @@ def group_shares(user, year, month, limit=200):
     rows = (
         ExpenseShare.objects.filter(user=user, expense__date__year=year, expense__date__month=month)
         .select_related("expense__nest")
+        .prefetch_related("expense__payers__user")
         .order_by("-expense__date", "-expense_id")[:limit]
     )
     return [
@@ -109,6 +110,8 @@ def group_shares(user, year, month, limit=200):
             "date": s.expense.date.isoformat(),
             "currency": s.expense.nest.currency,
             "amount": from_minor(s.amount_minor),
+            "paid_by_me": any(p.user_id == user.pk for p in s.expense.payers.all()),
+            "paid_by": [p.user.label for p in s.expense.payers.all() if p.user_id != user.pk],
         }
         for s in rows
     ]
