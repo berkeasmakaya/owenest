@@ -147,3 +147,18 @@ class Loan(models.Model):
 
     def __str__(self):
         return f"{self.direction} {self.person} {self.amount_minor}"
+
+
+class OpeningBalance(models.Model):
+    """Money on hand at the start of `date`; wallet balance builds on it."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="opening_balances")
+    currency = models.CharField(max_length=3, default="TRY")
+    amount_minor = models.BigIntegerField()  # may be negative (overdraft)
+    date = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["owner", "currency"], name="unique_opening_balance")]
+
+    def __str__(self):
+        return f"{self.currency} {self.amount_minor}"

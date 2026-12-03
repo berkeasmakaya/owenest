@@ -6,17 +6,21 @@ export function notificationText(n, meId) {
   const actor = n.actor?.label ?? 'Biri'
   const nest = n.nest?.name ?? 'grup'
   const money = (v) => formatMoney(v, d.currency ?? n.nest?.currency ?? 'TRY')
+  const share = d.shares?.[String(meId)]
+  const paidByMe = d.payers && String(meId) in d.payers
+  const yours = share && !paidByMe ? `. Payın ${money(share)}` : ''
+  const note = d.note ? ` · Not: ${d.note}` : ''
   switch (n.verb) {
     case 'expense.created':
-      return `${actor}, ${nest} grubuna “${d.title}” ekledi · ${money(d.amount)}`
+      return `${actor}, ${nest} grubuna “${d.title}” ekledi · ${money(d.amount)}${yours}${note}`
     case 'expense.updated':
-      return `${actor}, ${nest} grubundaki “${d.title}” harcamasını düzenledi`
+      return `${actor}, ${nest} grubundaki “${d.title}” harcamasını düzenledi${d.amount ? ` · ${money(d.amount)}` : ''}${yours}`
     case 'expense.deleted':
       return `${actor}, ${nest} grubundaki “${d.title}” harcamasını sildi`
     case 'settlement.created':
       return d.to_user === meId
-        ? `${actor} sana ${money(d.amount)} ödemeyi kaydetti · ${nest}`
-        : `${actor}, senden ${money(d.amount)} aldığını kaydetti · ${nest}`
+        ? `${actor} sana ${money(d.amount)} ödedi · ${nest}${note}`
+        : `${actor}, senden ${money(d.amount)} aldığını kaydetti · ${nest}${note}`
     case 'reminder.weekly':
       return `${nest} grubunda ${money(d.amount)} borcun var`
     case 'reminder.nudge':

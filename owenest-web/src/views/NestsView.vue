@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { onSync } from '../lib/sync'
 import { ChevronRight, CloudOff, House, Plus, Tent, Ticket, UsersRound } from '@lucide/vue'
 import { useAuth } from '../stores/auth'
 import { useNests } from '../stores/nests'
@@ -37,14 +38,12 @@ function verdict(t) {
   const net = t.owed - t.owe
   if (net > 0) return { label: 'Toplamda', word: 'alacaklısın' }
   if (net < 0) return { label: 'Toplamda', word: 'borçlusun' }
-  return { label: 'Toplamda', word: 'ödeşmişsin' }
+  return { label: 'Toplamda', word: 'denk' }
 }
 function status(net) {
-  const n = Number(net)
-  if (n > 0) return 'alacağın'
-  if (n < 0) return 'borcun'
-  return 'ödeşmiş'
+  return Number(net) > 0 ? 'alacağın' : 'borcun'
 }
+const isZero = (net) => !Number(net)
 function open(mode) {
   overlay.value = mode
 }
@@ -57,6 +56,7 @@ watch(overlay, (value) => {
   if (!value && route.query.yeni) router.replace({ query: {} })
 })
 onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
+onSync(() => nests.load({ force: true }).catch(() => {}))
 </script>
 
 <template>
@@ -164,7 +164,8 @@ onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
               {{ nest.members.length }} kişi<template v-if="mixedCurrencies">, {{ nest.currency }}</template>
             </span>
           </span>
-          <span class="text-right">
+          <span v-if="isZero(nest.my_net)" class="text-sm text-ink-3">Açık hesap yok</span>
+          <span v-else class="text-right">
             <UiMoney :value="nest.my_net" :currency="nest.currency" tone abs class="block text-[15px] font-semibold" />
             <span class="block text-xs text-ink-3">{{ status(nest.my_net) }}</span>
           </span>
@@ -205,8 +206,11 @@ onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
             </td>
             <td class="px-5 py-3.5 text-ink-2">{{ nest.currency }}</td>
             <td class="px-5 py-3.5 text-right">
-              <UiMoney :value="nest.my_net" :currency="nest.currency" tone abs class="font-semibold" />
-              <span class="ml-2 text-sm text-ink-3">{{ status(nest.my_net) }}</span>
+              <span v-if="isZero(nest.my_net)" class="text-sm text-ink-3">Açık hesap yok</span>
+              <template v-else>
+                <UiMoney :value="nest.my_net" :currency="nest.currency" tone abs class="font-semibold" />
+                <span class="ml-2 text-sm text-ink-3">{{ status(nest.my_net) }}</span>
+              </template>
             </td>
           </tr>
         </tbody>

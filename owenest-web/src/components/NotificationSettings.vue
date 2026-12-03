@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, errorText } from '../lib/api'
-import { disablePush, enablePush, pushState } from '../lib/push'
+import { disablePush, enablePush, preloadPush, pushState, pushStateNow } from '../lib/push'
 import { toast } from '../composables/useToast'
 import UiSwitch from './ui/UiSwitch.vue'
 
@@ -14,7 +14,7 @@ const rows = [
   { key: 'group', label: 'Grup', description: 'Gruplarına yeni biri katıldığında.' },
 ]
 
-const push = ref('checking')
+const push = ref(pushStateNow() ?? 'checking')
 const pushBusy = ref(false)
 const pushNotes = {
   insecure: 'Anlık bildirimler güvenli (HTTPS) bağlantı gerektirir.',
@@ -45,6 +45,7 @@ async function togglePush(value) {
 }
 
 onMounted(async () => {
+  preloadPush()
   pushState()
     .then((state) => (push.value = state))
     .catch(() => (push.value = 'unsupported'))

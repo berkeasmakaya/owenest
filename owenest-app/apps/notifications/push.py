@@ -2,6 +2,7 @@
 
 import logging
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 from functools import cache
 from pathlib import Path
 
@@ -28,32 +29,89 @@ def _client():
     return AuthorizedSession(creds), url
 
 
-def _recurring_body(d):
+SYMBOLS = {"TRY": "₺", "EUR": "€", "USD": "$", "GBP": "£"}
+
+
+def money(amount, currency="TRY"):
+    """'16000.50' -> '₺16.000,50' (whole amounts drop the decimals)."""
+    try:
+        value = Decimal(str(amount))
+    except InvalidOperation, TypeError:
+        return ""
+    whole, cents = f"{abs(value):,.2f}".split(".")
+    text = whole.replace(",", ".") + ("" if cents == "00" else f",{cents}")
+    return f"{'-' if value < 0 else ''}{SYMBOLS.get(currency, currency + ' ')}{text}"
+
+
+def _people(ids, nest_members, me):
+    return ", ".join("sen" if int(i) == me else nest_members.get(int(i), "biri") for i in ids)
+
+
+def _expense_text(n, d, cur, actor):
     title = d.get("title", "")
+    verb = {"expense.created": "ekledi", "expense.updated": "düzenledi", "expense.deleted": "sildi"}[n.verb]
+    head = f"{title} · {money(d.get('amount'), cur)}" if d.get("amount") else title
+    lines = [f"{actor} {verb}" + (f", {n.nest.name}" if n.nest_id else "") + "."]
+    if n.verb != "expense.deleted":
+        payers = d.get("payers") or {}
+        share = (d.get("shares") or {}).get(str(n.user_id))
+        names = {m.pk: m.label for m in _members(n)} if payers else {}
+        if payers:
+            lines.append(f"Ödeyen: {_people(payers, names, n.user_id)}.")
+        if share and str(n.user_id) not in payers:
+            lines.append(f"Senin payın {money(share, cur)}.")
+        elif share:
+            paid = Decimal(payers[str(n.user_id)]) - Decimal(share)
+            if paid > 0:
+                lines.append(f"Payın {money(share, cur)}, {money(paid, cur)} alacaklısın.")
+    if d.get("note"):
+        lines.append(f"Not: {d['note']}")
+    return head, " ".join(lines)
+
+
+def _members(n):
+    from apps.accounts.models import User
+
+    return User.objects.filter(memberships__nest_id=n.nest_id).only("id", "username", "display_name")
+
+
+def _recurring_body(d, cur):
+    share = money(d["share"], cur) if d.get("share") and Decimal(str(d["share"])) else ""
     if d.get("owes") and d.get("payer"):
-        return f"{title} bu ay eklendi. Payını ödeyeceğin kişi: {d['payer']}."
+        return f"Bu ayın kaydı eklendi. Payın {share}, {d['payer']} ödedi; ona ödeyeceksin."
     if d.get("owes"):
-        return f"{title} bu ay eklendi. Payın cüzdanına yazıldı."
-    return f"{title} bu ay eklendi."
+        return f"Bu ayın kaydı eklendi. Payın {share}."
+    return "Bu ayın kaydı eklendi."
 
 
 def push_text(n):
-    """Title and body without amounts or IBANs."""
+    """Title and body for one notification, written for its recipient."""
     actor = n.actor.label if n.actor_id else "Biri"
-    title = n.nest.name if n.nest_id else "OweNest"
+    group = n.nest.name if n.nest_id else "OweNest"
+    cur = n.nest.currency if n.nest_id else "TRY"
     d = n.data
+    if n.verb in ("expense.created", "expense.updated", "expense.deleted"):
+        return _expense_text(n, d, cur, actor)
+    if n.verb == "settlement.created":
+        amount = money(d.get("amount"), cur)
+        if d.get("to_user") == n.user_id:
+            body = f"{actor} sana {amount} ödedi."
+        elif d.get("from_user") == n.user_id:
+            body = f"{actor} senden {amount} aldığını kaydetti."
+        else:
+            body = f"{actor} {amount} ödeme kaydetti."
+        if d.get("note"):
+            body += f" Not: {d['note']}"
+        return f"Ödeme · {group}", body
+    if n.verb == "recurring.created":
+        return f"{d.get('title', '')} · {group}", _recurring_body(d, d.get("currency") or cur)
     bodies = {
-        "expense.created": f"{actor} yeni harcama ekledi: {d.get('title', '')}",
-        "expense.updated": f"{actor} bir harcamayı düzenledi: {d.get('title', '')}",
-        "expense.deleted": f"{actor} bir harcamayı sildi: {d.get('title', '')}",
-        "settlement.created": f"{actor} bir ödeme kaydetti",
-        "reminder.weekly": "Bu grupta açık borcun var",
-        "reminder.nudge": f"{actor} borcunu hatırlattı",
-        "member.joined": f"{actor} gruba katıldı",
-        "recurring.created": _recurring_body(d),
+        "reminder.weekly": "Bu grupta açık borcun var.",
+        "reminder.nudge": f"{actor} borcunu hatırlattı.",
+        "member.joined": f"{actor} gruba katıldı.",
         "recurring.failed": f"Düzenli harcama durduruldu: {d.get('title', '')}",
     }
-    return title, bodies.get(n.verb, "Yeni bir gelişme var")
+    return group, bodies.get(n.verb, "Yeni bir gelişme var.")
 
 
 def _is_dead(response):

@@ -1,3 +1,5 @@
+import { changed } from './sync'
+
 function csrfToken() {
   return document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? ''
 }
@@ -22,6 +24,8 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+  const write = method !== 'GET' && !path.startsWith('/auth') && !path.startsWith('/notifications')
+  if (res.ok && write) queueMicrotask(() => changed())
   if (res.status === 204) return null
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data)

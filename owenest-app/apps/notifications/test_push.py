@@ -75,20 +75,22 @@ class FcmChannelTests(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_sends_without_amounts_and_prunes_dead_tokens(self):
+    def test_sends_personal_details_and_prunes_dead_tokens(self):
+        data = {
+            "title": "Kira",
+            "amount": "18000.00",
+            "payers": {str(self.ali.id): "18000.00"},
+            "shares": {str(self.ali.id): "9000.00", str(self.berk.id): "9000.00"},
+            "note": "Kasım",
+        }
         n = Notification.objects.create(
-            user=self.berk,
-            actor=self.ali,
-            nest=self.nest,
-            verb="expense.created",
-            data={"title": "Kira", "amount": "18000.00", "currency": "TRY"},
+            user=self.berk, actor=self.ali, nest=self.nest, verb="expense.created", data=data
         )
         push.fcm([n])
         self.assertEqual(self.session.post.call_count, 2)
         data = self.session.post.call_args_list[0].kwargs["json"]["message"]["data"]
-        self.assertEqual(data["title"], "Ev")
-        self.assertIn("Kira", data["body"])
-        self.assertNotIn("18000", str(data))
+        self.assertEqual(data["title"], "Kira · ₺18.000")
+        self.assertEqual(data["body"], "ali ekledi, Ev. Ödeyen: ali. Senin payın ₺9.000. Not: Kasım")
         self.assertEqual(data["url"], f"/nests/{self.nest.id}")
         self.assertEqual(list(PushDevice.objects.values_list("token", flat=True)), ["good"])
 

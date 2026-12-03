@@ -13,5 +13,8 @@ urlpatterns = [
     path("group-shares/", views.shares),
     path("budgets/", views.set_budgets),
     path("debts/", views.debts),
+    path("month/", views.month),
+    path("wallet/", views.wallet),
+    path("opening/", views.opening),
     *router.urls,
 ]

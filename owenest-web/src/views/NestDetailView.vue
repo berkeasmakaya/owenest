@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CloudOff, Plus, ReceiptText, Settings, UserPlus } from '@lucide/vue'
 import { api, errorText, nextPath } from '../lib/api'
+import { onSync } from '../lib/sync'
+import { confirm } from '../composables/useConfirm'
 import { categories } from '../lib/categories'
 import { useAuth } from '../stores/auth'
 import { useNests } from '../stores/nests'
@@ -37,6 +39,7 @@ const me = computed(() => auth.user.id)
 const nest = ref(null)
 const balances = ref(null)
 const expenses = ref([])
+const payments = ref([])
 const next = ref(null)
 const loadError = ref('')
 const category = ref('')
@@ -56,17 +59,21 @@ const myTransfers = computed(() => (balances.value?.transfers ?? []).filter((t) 
 const otherTransfers = computed(() => (balances.value?.transfers ?? []).filter((t) => t.from.id !== me.value && t.to.id !== me.value))
 const isOwner = computed(() => nest.value?.owner_id === me.value)
 const tabs = [
-  { value: 'expenses', label: 'Harcamalar' },
-  { value: 'balances', label: 'Bakiyeler' },
+  { value: 'expenses', label: 'Harcama ve ödemeler' },
   { value: 'activity', label: 'Aktivite' },
 ]
+const until = computed(() => (next.value ? (expenses.value.at(-1)?.date ?? null) : null))
 const categoryOptions = [{ value: '', label: 'Tüm kategoriler' }, ...categories.map((c) => ({ value: c.value, label: c.label }))]
 
 const base = () => `/nests/${props.id}`
 async function loadExpenses() {
   const q = category.value ? `?category=${category.value}` : ''
-  const page = await api(`${base()}/expenses/${q}`)
+  const [page, pays] = await Promise.all([
+    api(`${base()}/expenses/${q}`),
+    category.value ? null : api(`${base()}/settlements/`).catch(() => null),
+  ])
   expenses.value = page.results
+  payments.value = pays?.results ?? []
   next.value = nextPath(page.next)
 }
 async function loadMore() {
@@ -81,6 +88,21 @@ async function load() {
     loadError.value = ''
   } catch (err) {
     loadError.value = errorText(err)
+  }
+}
+async function openPayment(p) {
+  const mine = p.created_by?.id === me.value || isOwner.value
+  const from = p.from_user.id === me.value ? 'Sen' : p.from_user.label
+  const to = p.to_user.id === me.value ? 'sana' : p.to_user.label
+  const body = [`${from} → ${to}`, p.note].filter(Boolean).join(' · ')
+  if (!mine) return toast(`${body}. Bu kaydı sadece ekleyen kişi ya da grup sahibi geri alabilir.`)
+  const ok = await confirm({ title: 'Ödeme geri alınsın mı?', body: `${body}. Borçlar ödemeden önceki haline döner.`, action: 'Geri al', danger: true })
+  if (!ok) return
+  try {
+    await api(`${base()}/settlements/${p.id}/`, { method: 'DELETE' })
+    toast('Ödeme geri alındı')
+  } catch (err) {
+    toast(errorText(err), { tone: 'error' })
   }
 }
 async function refresh() {
@@ -126,6 +148,7 @@ watch(() => props.id, () => {
   load()
 })
 watch(category, loadExpenses)
+onSync(refresh)
 onMounted(() => {
   load()
   window.addEventListener('keydown', onKey)
@@ -161,23 +184,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <aside class="space-y-4 lg:sticky lg:top-6 lg:order-2">
         <section class="rounded-2xl border border-line bg-surface p-5 shadow-1">
           <p class="text-sm text-ink-2">Bu grupta</p>
-          <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight">
+          <p v-if="myNet" class="mt-1 text-[30px] leading-9 font-semibold tracking-tight">
             <UiMoney :value="myNet" :currency="nest.currency" tone abs />
-            <span class="ml-2 text-lg font-medium text-ink-2">{{ myNet > 0 ? 'alacaklısın' : myNet < 0 ? 'borçlusun' : 'ödeşmişsin' }}</span>
+            <span class="ml-2 text-lg font-medium text-ink-2">{{ myNet > 0 ? 'alacaklısın' : 'borçlusun' }}</span>
           </p>
-          <UiButton v-if="!isDesktop && tab !== 'balances' && myNet < 0 && myTransfers[0]" block class="mt-4" @click="openSettle(myTransfers[0])">
-            Borcunu öde
-          </UiButton>
+          <p v-else class="mt-1 text-[17px] font-medium text-ink">Açık borcun ya da alacağın yok.</p>
         </section>
 
-        <div v-if="isDesktop || tab === 'balances'" class="space-y-3">
+        <div class="space-y-3">
           <TransferCard v-for="(t, i) in myTransfers" :key="`m${i}`" :transfer="t" :me-id="me" :currency="nest.currency" @settle="openSettle" @remind="remind" />
           <OpenItems ref="openItems" :nest-id="nest.id" />
           <template v-if="otherTransfers.length">
-            <h2 class="px-1 pt-2 text-sm font-medium text-ink-2">Diğer ödemeler</h2>
+            <h2 class="px-1 pt-2 text-sm font-medium text-ink-2">Diğer üyeler arasında</h2>
             <TransferCard v-for="(t, i) in otherTransfers" :key="`o${i}`" :transfer="t" :me-id="me" :currency="nest.currency" />
           </template>
-          <section class="rounded-2xl border border-line bg-surface px-4 pt-3 pb-2 shadow-1">
+          <section v-if="isDesktop" class="rounded-2xl border border-line bg-surface px-4 pt-3 pb-2 shadow-1">
             <h2 class="text-sm font-medium text-ink-2">Üyeler</h2>
             <MembersPanel :nest="nest" :balances="balances" :me-id="me" @changed="refresh" />
           </section>
@@ -187,13 +208,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <main class="mt-6 lg:order-1 lg:mt-0">
         <UiSegmented v-if="!isDesktop" v-model="tab" label="Bölüm" :options="tabs" class="mb-5" />
         <div v-else class="mb-4 flex items-center justify-between gap-4">
-          <UiSegmented v-model="tab" label="Bölüm" :options="tabs.filter((t) => t.value !== 'balances')" class="w-72" />
+          <UiSegmented v-model="tab" label="Bölüm" :options="tabs" class="w-96" />
           <UiSelect v-if="tab !== 'activity'" v-model="category" label="Kategori" :options="categoryOptions" class="w-52 [&_label]:sr-only" />
         </div>
 
-        <template v-if="tab === 'expenses' || (isDesktop && tab === 'balances')">
+        <template v-if="tab === 'expenses'">
           <RecurringList ref="recurring" :nest="nest" :me-id="me" />
-          <ExpenseRows v-if="expenses.length" :expenses="expenses" :nest="nest" :me-id="me" @open="openExpense" />
+          <ExpenseRows v-if="expenses.length || payments.length" :expenses="expenses" :payments="payments" :until="until" :nest="nest" :me-id="me" @open="openExpense" @payment="openPayment" />
           <div v-else class="rounded-2xl border border-dashed border-line bg-surface">
             <UiEmpty
               :icon="ReceiptText"
@@ -219,9 +240,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <Plus class="size-5" aria-hidden="true" />Harcama
     </button>
 
-    <ExpenseComposer v-model:open="composer.open" :nest="nest" :me-id="me" :expense="composer.expense" @saved="refresh" />
-    <ExpenseDetail v-model:open="detail.open" :nest="nest" :me-id="me" :expense="detail.expense" @edit="editExpense" @deleted="refresh" />
-    <SettleOverlay v-model:open="settle.open" :nest="nest" :me-id="me" :transfer="settle.transfer" @saved="refresh" />
+    <ExpenseComposer v-model:open="composer.open" :nest="nest" :me-id="me" :expense="composer.expense" />
+    <ExpenseDetail v-model:open="detail.open" :nest="nest" :me-id="me" :expense="detail.expense" @edit="editExpense" />
+    <SettleOverlay v-model:open="settle.open" :nest="nest" :me-id="me" :transfer="settle.transfer" />
     <NestSettingsOverlay v-if="isOwner" v-model:open="showSettings" :nest="nest" @saved="refresh" />
     <UiOverlay v-model:open="showMembers" title="Üyeler ve davet" description="Linki paylaş; açan kişi giriş yapınca gruba katılır.">
       <div class="space-y-6 pt-1">

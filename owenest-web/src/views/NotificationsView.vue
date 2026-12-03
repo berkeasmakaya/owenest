@@ -67,7 +67,7 @@ onMounted(() => load())
 </script>
 
 <template>
-  <PageHeader title="Bildirimler" :subtitle="isDesktop ? 'Gruplarındaki son gelişmeler' : ''">
+  <PageHeader title="Bildirimler" back="/" :subtitle="isDesktop ? 'Gruplarındaki son gelişmeler' : ''">
     <template #actions>
       <UiButton v-if="store.unread" variant="ghost" :icon="CheckCheck" @click="readAll">Tümünü okundu say</UiButton>
     </template>

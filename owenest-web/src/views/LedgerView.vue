@@ -1,22 +1,23 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, ChevronRight, PiggyBank, Plus, Target, TriangleAlert, UsersRound, WalletMinimal } from '@lucide/vue'
-import { api, errorText, nextPath } from '../lib/api'
+import { ChartLine, ChevronLeft, ChevronRight, PiggyBank, Plus, Target, TriangleAlert, WalletMinimal } from '@lucide/vue'
+import { api, errorText } from '../lib/api'
 import { formatDate, formatMoney } from '../lib/format'
-import { ledgerCategory } from '../lib/ledgerCategories'
-import { categoryMap } from '../lib/categories'
+import { onSync } from '../lib/sync'
 import { useBreakpoint } from '../composables/useBreakpoint'
 import PageHeader from '../components/PageHeader.vue'
 import BudgetEditor from '../components/ledger/BudgetEditor.vue'
 import CategoryBars from '../components/ledger/CategoryBars.vue'
 import DebtsPanel from '../components/ledger/DebtsPanel.vue'
 import LoanComposer from '../components/ledger/LoanComposer.vue'
+import MovementRow from '../components/ledger/MovementRow.vue'
 import PlanList from '../components/ledger/PlanList.vue'
 import SpendingLine from '../components/ledger/SpendingLine.vue'
 import TransactionComposer from '../components/ledger/TransactionComposer.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
+import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiSegmented from '../components/ui/UiSegmented.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
 
@@ -31,24 +32,20 @@ const month = computed({
   set: (v) => router.replace({ query: { ...route.query, ay: v === thisMonth ? undefined : v } }),
 })
 const overview = ref(null)
-const transactions = ref([])
-const shares = ref([])
-const savingMoves = ref([])
-const next = ref(null)
 const error = ref('')
 const currency = ref('TRY')
 const tab = ref('list')
 const composer = ref({ open: false, transaction: null })
 const showBudget = ref(false)
 const plans = ref(null)
-const debts = ref(null)
+const debts = computed(() => overview.value?.debts ?? null)
 const debtsPanel = ref(null)
 const loanComposer = ref({ open: false, loan: null })
 
 const monthLabel = computed(() => new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(new Date(`${month.value}-01`)))
 const current = computed(() => overview.value?.currencies.find((c) => c.currency === currency.value) ?? null)
 const currencyOptions = computed(() => (overview.value?.currencies ?? []).map((c) => ({ value: c.currency, label: c.currency })))
-const net = computed(() => Number(current.value?.net ?? 0))
+const cashNet = computed(() => Number(current.value?.cash_net ?? 0))
 const money = (v, c = currency.value) => formatMoney(v, c)
 const defaultDate = computed(() => (month.value === thisMonth ? new Date().toLocaleDateString('sv-SE') : `${month.value}-01`))
 
@@ -63,21 +60,16 @@ const meter = computed(() => {
 const meterFill = { brand: 'bg-brand', warn: 'bg-warn', neg: 'bg-neg' }
 const meterTrack = { brand: 'bg-brand-soft', warn: 'bg-warn-soft', neg: 'bg-neg-soft' }
 
-// Own records and group shares, newest day first.
+// Real money movements, grouped by day (already newest first).
 const days = computed(() => {
-  const rows = [
-    ...transactions.value.map((t) => ({ type: 'tx', key: `t${t.id}`, date: t.date, item: t })),
-    ...shares.value.map((s) => ({ type: 'share', key: `s${s.expense_id}`, date: s.date, item: s })),
-    ...savingMoves.value.map((m) => ({ type: 'save', key: `v${m.id}`, date: m.date, item: m })),
-  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   const out = []
-  for (const row of rows) {
+  for (const row of overview.value?.movements ?? []) {
     if (out.at(-1)?.date !== row.date) out.push({ date: row.date, rows: [] })
     out.at(-1).rows.push(row)
   }
   return out
 })
-const empty = computed(() => overview.value && !transactions.value.length && !shares.value.length && !savingMoves.value.length)
+const empty = computed(() => overview.value && !overview.value.movements.length)
 // Savings are TRY only; shown beside the result, not inside it.
 const savings = computed(() => {
   const sv = overview.value?.savings
@@ -93,70 +85,36 @@ function shift(delta) {
   month.value = d.toLocaleDateString('sv-SE').slice(0, 7)
 }
 
+let loading = 0
 async function load() {
+  const ticket = ++loading
   error.value = ''
-  const q = `?month=${month.value}`
   try {
-    const [o, page, s, d, m] = await Promise.all([
-      api(`/ledger/overview/${q}`),
-      api(`/ledger/transactions/${q}`),
-      api(`/ledger/group-shares/${q}`),
-      api('/ledger/debts/'),
-      api(`/savings/moves/${q}`).catch(() => []),
-    ])
-    debts.value = d
-    savingMoves.value = m
+    const o = await api(`/ledger/month/?month=${month.value}`)
+    if (ticket !== loading) return // a newer month was asked for
     overview.value = o
-    transactions.value = page.results
-    next.value = nextPath(page.next)
-    shares.value = s
     if (!o.currencies.some((c) => c.currency === currency.value)) currency.value = o.currencies[0]?.currency ?? 'TRY'
   } catch (err) {
     error.value = errorText(err)
   }
 }
-async function loadMore() {
-  const page = await api(next.value)
-  transactions.value.push(...page.results)
-  next.value = nextPath(page.next)
-}
 const add = () => (composer.value = { open: true, transaction: null })
 const edit = (t) => (composer.value = { open: true, transaction: t })
-const txName = (t) => t.title || ledgerCategory[t.category]?.label
-function txMeta(t) {
-  const parts = t.title ? [ledgerCategory[t.category]?.label] : []
-  if (t.repeat) parts.push(t.repeat.count ? `Taksit ${t.repeat.seq}/${t.repeat.count}` : 'Her ay')
-  if (t.note) parts.push(t.note)
-  return parts.join(' · ')
-}
-function shareMeta(s) {
-  if (s.paid_by_me) return 'sen ödedin'
-  if (s.paid_by?.length === 1) return `${s.paid_by[0]} ödedi`
-  return 'grup payın'
-}
-// Expense ids whose share is still unpaid.
-const unpaid = computed(() => new Set((debts.value?.items ?? []).filter((i) => i.kind === 'debt' && i.expense_id).map((i) => i.expense_id)))
 const debtTotals = computed(() => debts.value?.totals?.[currency.value] ?? null)
 const openLoan = (loan = null) => (loanComposer.value = { open: true, loan })
-function loanSaved() {
-  load()
-  debtsPanel.value?.refreshSettled()
-}
-function showDebts() {
-  if (!isDesktop.value) tab.value = 'debts'
-}
-function saved() {
-  load()
-  plans.value?.load()
-}
+// Writes already trigger a sync reload; these refresh side lists.
+const loanSaved = () => debtsPanel.value?.refreshSettled()
+const saved = () => plans.value?.load()
 
 watch(month, load)
 onMounted(load)
+onSync(load)
 </script>
 
 <template>
-  <PageHeader title="Cüzdan" :subtitle="isDesktop ? 'Gelirlerin, giderlerin ve gruplardaki payın. Sadece sen görürsün.' : 'Sadece sen görürsün'">
+  <PageHeader title="Cüzdan" :subtitle="isDesktop ? 'Elindeki paranın hareketi, harcamaların ve alacak-borcun. Sadece sen görürsün.' : 'Sadece sen görürsün'">
     <template v-if="isDesktop" #actions>
+      <UiButton variant="secondary" :icon="ChartLine" to="/ledger/genel">Genel durum</UiButton>
       <UiButton variant="secondary" :icon="Target" @click="showBudget = true">Bütçe</UiButton>
       <UiButton :icon="Plus" @click="add">Kayıt ekle</UiButton>
     </template>
@@ -180,7 +138,10 @@ onMounted(load)
         </button>
       </div>
       <UiSegmented v-if="currencyOptions.length > 1" v-model="currency" label="Para birimi" :options="currencyOptions" />
-      <UiButton v-if="!isDesktop" variant="ghost" :icon="Target" class="ml-auto" @click="showBudget = true">Bütçe</UiButton>
+      <div v-if="!isDesktop" class="ml-auto flex">
+        <UiIconButton :icon="ChartLine" label="Genel durum" to="/ledger/genel" />
+        <UiIconButton :icon="Target" label="Bütçe" @click="showBudget = true" />
+      </div>
     </div>
 
     <p v-if="error" role="alert" class="rounded-xl bg-neg-soft px-4 py-3 text-sm text-neg">{{ error }} <button type="button" class="font-medium underline" @click="load">Tekrar dene</button></p>
@@ -191,34 +152,26 @@ onMounted(load)
     </template>
 
     <template v-else-if="overview">
-      <!-- Summary -->
+      <!-- Month: cash in and out, then what was spent -->
       <section aria-label="Ay özeti" class="rounded-2xl border border-line bg-surface p-5 shadow-1 lg:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p class="text-sm text-ink-2">{{ monthLabel }} sonucu</p>
-            <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight lg:text-4xl lg:leading-11">
-              <span :class="net > 0 ? 'text-pos' : net < 0 ? 'text-neg' : ''">{{ money(Math.abs(net)) }}</span>
-              <span class="ml-2 text-lg font-medium text-ink-2 lg:text-xl">{{ net > 0 ? 'artıdasın' : net < 0 ? 'eksidesin' : 'denk' }}</span>
+            <p class="text-sm text-ink-2"><span class="capitalize">{{ monthLabel }}</span> · giren eksi çıkan</p>
+            <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight tabular lg:text-4xl lg:leading-11" :class="cashNet > 0 ? 'text-pos' : cashNet < 0 ? 'text-neg' : ''">
+              {{ cashNet > 0 ? '+' : cashNet < 0 ? '−' : '' }}{{ money(Math.abs(cashNet)) }}
             </p>
           </div>
-          <dl class="grid grid-cols-3 gap-4 text-sm lg:flex lg:gap-8">
-            <div><dt class="text-ink-3">Gelir</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.income ?? 0) }}</dd></div>
-            <div><dt class="text-ink-3">Kendi giderin</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.own_expense ?? 0) }}</dd></div>
-            <div><dt class="text-ink-3">Grup payın</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.group_expense ?? 0) }}</dd></div>
+          <dl class="grid grid-cols-2 gap-4 text-sm lg:flex lg:gap-8">
+            <div><dt class="text-ink-3">Giren</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_in ?? 0) }}</dd></div>
+            <div><dt class="text-ink-3">Çıkan</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_out ?? 0) }}</dd></div>
           </dl>
         </div>
-        <button
-          v-if="debtTotals && (Number(debtTotals.credit) || Number(debtTotals.debt))"
-          type="button"
-          class="mt-4 flex w-full cursor-pointer items-center gap-4 border-t border-line pt-3 text-left text-sm"
-          @click="showDebts"
-        >
-          <span class="whitespace-nowrap text-ink-3">Alacak <span class="font-medium text-pos tabular">{{ money(debtTotals.credit) }}</span></span>
-          <span class="whitespace-nowrap text-ink-3">Borç <span class="font-medium text-neg tabular">{{ money(debtTotals.debt) }}</span></span>
-          <span v-if="isDesktop" class="ml-auto text-ink-3">Gelir-giderden ayrı tutulur</span>
-          <ChevronRight v-else class="ml-auto size-4 shrink-0 text-ink-3" aria-hidden="true" />
-        </button>
-        <RouterLink v-if="savings" to="/birikim" class="mt-3 block border-t border-line pt-3 text-sm">
+        <dl class="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-4 text-sm">
+          <div><dt class="text-ink-3">Gelir</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.income ?? 0) }}</dd></div>
+          <div><dt class="text-ink-3">Kendi giderin</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.own_expense ?? 0) }}</dd></div>
+          <div><dt class="text-ink-3">Grup payın</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.group_expense ?? 0) }}</dd></div>
+        </dl>
+        <RouterLink v-if="savings" to="/birikim" class="mt-4 block border-t border-line pt-3 text-sm">
           <span class="flex items-center gap-2">
             <PiggyBank class="size-4 text-ink-3" aria-hidden="true" />
             <span class="whitespace-nowrap text-ink-3">Birikime ayrılan</span>
@@ -251,24 +204,44 @@ onMounted(load)
         </div>
       </section>
 
+      <!-- Debts: current state, not tied to the month -->
+      <section aria-label="Alacak ve borçlar" class="rounded-2xl border border-line bg-surface p-5 shadow-1 lg:p-6">
+        <div class="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-[15px] font-semibold">Alacak ve borçların</h2>
+            <p class="text-sm text-ink-3">Şu anki durum; gruplar ve kişisel borçlar.</p>
+          </div>
+          <UiButton variant="secondary" size="sm" :icon="Plus" @click="openLoan()">Kişisel</UiButton>
+        </div>
+        <dl class="mb-4 grid grid-cols-2 gap-4 text-sm">
+          <div class="rounded-xl bg-surface-2 px-3.5 py-3">
+            <dt class="text-ink-3">Alacağın</dt>
+            <dd class="mt-0.5 text-lg font-semibold tabular" :class="Number(debtTotals?.credit) && 'text-pos'">{{ money(debtTotals?.credit ?? 0) }}</dd>
+          </div>
+          <div class="rounded-xl bg-surface-2 px-3.5 py-3">
+            <dt class="text-ink-3">Borcun</dt>
+            <dd class="mt-0.5 text-lg font-semibold tabular" :class="Number(debtTotals?.debt) && 'text-neg'">{{ money(debtTotals?.debt ?? 0) }}</dd>
+          </div>
+        </dl>
+        <DebtsPanel ref="debtsPanel" :data="debts" @edit="openLoan" />
+      </section>
+
       <UiSegmented
         v-if="!isDesktop"
         v-model="tab"
         label="Görünüm"
         :options="[
           { value: 'list', label: 'Hareketler' },
-          { value: 'debts', label: 'Alacak-borç' },
           { value: 'charts', label: 'Analiz' },
         ]"
       />
 
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-8">
-        <!-- Movements -->
         <section v-if="isDesktop || tab === 'list'" aria-label="Hareketler">
           <h2 v-if="isDesktop" class="mb-3 text-[15px] font-semibold">Hareketler</h2>
-          <PlanList ref="plans" class="mb-4" @changed="load" />
+          <PlanList ref="plans" class="mb-4" />
           <div v-if="empty" class="rounded-2xl border border-dashed border-line bg-surface">
-            <UiEmpty :icon="WalletMinimal" title="Bu ay hareket yok" text="Maaşını, faturalarını ya da günlük harcamalarını ekle. Gruplardaki payların burada kendiliğinden görünür.">
+            <UiEmpty :icon="WalletMinimal" title="Bu ay hareket yok" text="Maaşını, faturalarını ya da günlük harcamalarını ekle. Senin ödediğin grup harcamaları ve yaptığın ödemeler burada kendiliğinden görünür.">
               <UiButton :icon="Plus" @click="add">Kayıt ekle</UiButton>
             </UiEmpty>
           </div>
@@ -277,60 +250,17 @@ onMounted(load)
               <h3 class="mb-1.5 px-1 text-sm text-ink-2">{{ formatDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}</h3>
               <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-1">
                 <li v-for="r in d.rows" :key="r.key">
-                  <button v-if="r.type === 'tx'" type="button" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-surface-2" @click="edit(r.item)">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl" :class="r.item.kind === 'income' ? 'bg-pos-soft text-pos' : 'bg-surface-2 text-ink-2'">
-                      <component :is="ledgerCategory[r.item.category]?.icon" class="size-[18px]" aria-hidden="true" />
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate font-medium">{{ txName(r.item) }}</span>
-                      <span v-if="txMeta(r.item)" class="block truncate text-sm text-ink-3">{{ txMeta(r.item) }}</span>
-                    </span>
-                    <span class="font-semibold tabular" :class="r.item.kind === 'income' && 'text-pos'">
-                      {{ r.item.kind === 'income' ? '+' : '−' }}{{ money(r.item.amount, r.item.currency) }}
-                    </span>
-                  </button>
-                  <RouterLink v-else-if="r.type === 'save'" to="/birikim" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
-                      <PiggyBank class="size-[18px]" aria-hidden="true" />
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate font-medium">{{ r.item.direction === 'in' ? 'Birikime ayrıldı' : 'Birikimden geldi' }}</span>
-                      <span class="block truncate text-sm text-ink-3">{{ r.item.note || 'Birikim' }}</span>
-                    </span>
-                    <span class="font-semibold tabular text-ink-2">{{ r.item.direction === 'in' ? '−' : '+' }}{{ money(r.item.amount, 'TRY') }}</span>
-                  </RouterLink>
-                  <RouterLink v-else :to="`/nests/${r.item.nest_id}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
-                    <span class="relative grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
-                      <component :is="categoryMap[r.item.category]?.icon" class="size-[18px]" aria-hidden="true" />
-                      <span class="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-series-group text-[#1a1200] ring-2 ring-surface">
-                        <UsersRound class="size-3" aria-hidden="true" />
-                      </span>
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate font-medium">{{ r.item.title }}</span>
-                      <span class="block truncate text-sm text-ink-3">{{ r.item.nest_name }} · {{ shareMeta(r.item) }}</span>
-                    </span>
-                    <span v-if="unpaid.has(r.item.expense_id)" class="shrink-0 rounded-full bg-neg-soft px-2 py-0.5 text-xs font-medium text-neg">Ödenmedi</span>
-                    <span class="font-semibold tabular">−{{ money(r.item.amount, r.item.currency) }}</span>
-                  </RouterLink>
+                  <MovementRow :row="r" @edit-tx="edit" @edit-loan="openLoan" />
                 </li>
               </ul>
             </section>
-            <UiButton v-if="next" variant="secondary" block @click="loadMore">Daha fazla göster</UiButton>
           </div>
         </section>
 
-        <!-- Charts -->
-        <DebtsPanel v-if="!isDesktop && tab === 'debts'" ref="debtsPanel" :data="debts" @add="openLoan()" @edit="openLoan" />
-
         <aside v-if="isDesktop || tab === 'charts'" class="space-y-5 lg:sticky lg:top-6" aria-label="Analiz">
-          <section v-if="isDesktop" class="rounded-2xl border border-line bg-surface p-5 shadow-1">
-            <h2 class="mb-3 text-[15px] font-semibold">Alacak ve borçlar</h2>
-            <DebtsPanel ref="debtsPanel" :data="debts" @add="openLoan()" @edit="openLoan" />
-          </section>
           <section class="rounded-2xl border border-line bg-surface p-5 shadow-1">
             <h2 class="mb-4 text-[15px] font-semibold">Ay içinde harcama</h2>
-            <SpendingLine v-if="current" :cumulative="current.cumulative" :month="month" :budget="current.budget" :currency="currency" />
+            <SpendingLine v-if="current?.cumulative.length" :cumulative="current.cumulative" :month="month" :budget="current.budget" :currency="currency" />
             <p v-else class="text-sm text-ink-3">Bu ay harcama yok.</p>
           </section>
           <section class="rounded-2xl border border-line bg-surface p-5 shadow-1">
@@ -354,5 +284,5 @@ onMounted(load)
 
   <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" @saved="saved" />
   <LoanComposer v-model:open="loanComposer.open" :loan="loanComposer.loan" :default-currency="currency" @saved="loanSaved" />
-  <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" :savings-target="overview?.savings?.target ?? null" @saved="load" />
+  <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" :savings-target="overview?.savings?.target ?? null" />
 </template>

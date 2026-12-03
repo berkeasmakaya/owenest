@@ -21,6 +21,8 @@ self.addEventListener('push', (event) => {
     /* malformed payload */
   }
   const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/notifications'
+  // Open windows refresh their data.
+  self.clients.matchAll({ type: 'window' }).then((all) => all.forEach((c) => c.postMessage({ type: 'push' })))
   event.waitUntil(
     self.registration.showNotification(data.title || 'OweNest', {
       body: data.body || 'Yeni bir gelişme var',

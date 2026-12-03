@@ -1,17 +1,19 @@
 <script setup>
 import { onMounted } from 'vue'
-import { Bell, House, PiggyBank, User, Wallet } from '@lucide/vue'
+import { House, PiggyBank, User, Wallet } from '@lucide/vue'
 import { useNotifications } from '../../stores/notifications'
-import UiBadge from '../ui/UiBadge.vue'
+import { pushConfig } from '../../lib/push'
 
 const notifications = useNotifications()
-onMounted(() => notifications.start())
+onMounted(() => {
+  notifications.start()
+  pushConfig().catch(() => {})
+})
 
 const tabs = [
   { to: '/', label: 'Gruplar', icon: House, match: (p) => p === '/' || p.startsWith('/nests') },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet, match: (p) => p.startsWith('/ledger') },
   { to: '/birikim', label: 'Birikim', icon: PiggyBank, match: (p) => p.startsWith('/birikim') },
-  { to: '/notifications', label: 'Bildirimler', icon: Bell, match: (p) => p.startsWith('/notifications'), badge: true },
   { to: '/profile', label: 'Profil', icon: User, match: (p) => p.startsWith('/profile') },
 ]
 </script>
@@ -37,7 +39,6 @@ const tabs = [
             :class="tab.match($route.path) && 'bg-brand-soft'"
           >
             <component :is="tab.icon" class="size-5" aria-hidden="true" />
-            <UiBadge v-if="tab.badge" :count="notifications.unread" class="absolute -top-1.5 left-1/2 ml-1 ring-2 ring-surface" />
           </span>
           {{ tab.label }}
         </RouterLink>

@@ -1,6 +1,8 @@
 <script setup>
 import { ChevronLeft } from '@lucide/vue'
+import { useRoute } from 'vue-router'
 import { useBreakpoint } from '../composables/useBreakpoint'
+import NotificationBell from './NotificationBell.vue'
 
 defineProps({
   title: { type: String, required: true },
@@ -8,6 +10,7 @@ defineProps({
   back: { type: [String, Object], default: null },
 })
 const { isDesktop } = useBreakpoint()
+const route = useRoute()
 </script>
 
 <template>
@@ -28,7 +31,7 @@ const { isDesktop } = useBreakpoint()
         <h1 class="truncate text-[22px] leading-tight font-semibold tracking-tight text-ink">{{ title }}</h1>
         <p v-if="subtitle" class="truncate text-sm text-ink-2">{{ subtitle }}</p>
       </div>
-      <div class="flex items-center gap-1"><slot name="actions" /></div>
+      <div class="flex items-center gap-1"><slot name="actions" /><NotificationBell v-if="route.path !== '/notifications'" class="-mr-2" /></div>
     </div>
   </header>
   <header v-else class="flex items-end gap-4 px-10 pt-10 pb-6">
@@ -39,6 +42,6 @@ const { isDesktop } = useBreakpoint()
       <h1 class="truncate text-[28px] leading-tight font-semibold tracking-tight text-ink">{{ title }}</h1>
       <p v-if="subtitle" class="mt-1 text-[15px] text-ink-2">{{ subtitle }}</p>
     </div>
-    <div class="flex items-center gap-2"><slot name="actions" /></div>
+    <div class="flex items-center gap-2"><slot name="actions" /><NotificationBell v-if="route.path !== '/notifications'" /></div>
   </header>
 </template>

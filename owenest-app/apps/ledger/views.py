@@ -9,12 +9,24 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from apps.expenses.money import to_minor
+from apps.expenses.money import from_minor, to_minor
 from apps.expenses.serializers import MinorAmountField, money_field
+from apps.nests.models import Nest
 from apps.nests.serializers import CURRENCIES
 
+from .cash import month_movements, wallet_summary
 from .debts import open_debts
-from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVINGS_BUDGET, Budget, Loan, Plan, Transaction, add_months
+from .models import (
+    EXPENSE_CATEGORIES,
+    INCOME_CATEGORIES,
+    SAVINGS_BUDGET,
+    Budget,
+    Loan,
+    OpeningBalance,
+    Plan,
+    Transaction,
+    add_months,
+)
 from .selectors import group_shares, month_overview
 from .services import run_due_for, run_plan
 
@@ -282,3 +294,88 @@ def overview(request):
 def shares(request):
     year, month = parse_month(request)
     return Response(group_shares(request.user, year, month))
+
+
+def _movement(row):
+    out = {k: v for k, v in row.items() if k != "tx"}
+    out["amount"] = from_minor(row["amount"])
+    for key in ("date", "loan_date", "settled_on"):
+        if out.get(key):
+            out[key] = out[key].isoformat()
+    if "tx" in row:
+        out["tx"] = TransactionSerializer(row["tx"]).data
+    return out
+
+
+@extend_schema(responses={200: None})
+@api_view(["GET"])
+def month(request):
+    """Everything the wallet's month screen needs, in one round trip."""
+    year, mon = parse_month(request)
+    run_due_for(request.user)
+    data = month_overview(request.user, year, mon)
+    rows, totals = month_movements(request.user, year, mon)
+    known = {c["currency"] for c in data["currencies"]}
+    for currency in totals:
+        if currency not in known:
+            data["currencies"].append(month_overview_blank(currency))
+    for c in data["currencies"]:
+        t = totals.get(c["currency"], {"in": 0, "out": 0})
+        c["cash_in"] = from_minor(t["in"])
+        c["cash_out"] = from_minor(t["out"])
+        c["cash_net"] = from_minor(t["in"] - t["out"])
+    data["movements"] = [_movement(r) for r in rows]
+    data["debts"] = open_debts(request.user)
+    return Response(data)
+
+
+def month_overview_blank(currency):
+    zero = from_minor(0)
+    return {
+        "currency": currency, "income": zero, "own_expense": zero, "group_expense": zero, "expense": zero,
+        "net": zero, "budget": None, "categories": [], "cumulative": [],
+    }  # fmt: skip
+
+
+@extend_schema(responses={200: None})
+@api_view(["GET"])
+def wallet(request):
+    currency = request.query_params.get("currency", "TRY")
+    if currency not in CURRENCIES:
+        raise ValidationError({"currency": ["Geçersiz para birimi."]})
+    data = wallet_summary(request.user, currency, timezone.localdate())
+    data["debts"] = open_debts(request.user)["totals"].get(currency, {"credit": "0.00", "debt": "0.00"})
+    used = set(Transaction.objects.filter(owner=request.user).values_list("currency", flat=True).distinct())
+    used |= set(Nest.objects.filter(memberships__user=request.user).values_list("currency", flat=True).distinct())
+    used |= set(Loan.objects.filter(owner=request.user).values_list("currency", flat=True).distinct())
+    data["currencies"] = sorted(used | {"TRY", currency}, key=lambda c: (c != "TRY", c))
+    return Response(data)
+
+
+class OpeningInput(serializers.Serializer):
+    currency = serializers.ChoiceField(choices=CURRENCIES)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True)
+    date = serializers.DateField(required=False)
+
+    def validate_date(self, value):
+        if value > timezone.localdate():
+            raise ValidationError("İleri tarih seçilemez.")
+        return value
+
+
+@extend_schema(request=OpeningInput, responses={204: None})
+@api_view(["PUT"])
+def opening(request):
+    """Set the starting balance for one currency; empty amount removes it."""
+    data = OpeningInput(data=request.data)
+    data.is_valid(raise_exception=True)
+    v = data.validated_data
+    if v.get("amount") is None:
+        OpeningBalance.objects.filter(owner=request.user, currency=v["currency"]).delete()
+    else:
+        OpeningBalance.objects.update_or_create(
+            owner=request.user,
+            currency=v["currency"],
+            defaults={"amount_minor": to_minor(v["amount"]), "date": v.get("date") or timezone.localdate()},
+        )
+    return Response(status=status.HTTP_204_NO_CONTENT)

@@ -105,6 +105,14 @@ def _involved(expense):
     return payer_ids | set(expense.shares.values_list("user_id", flat=True))
 
 
+def _parts(expense):
+    """Who paid and who owes what, keyed by user id."""
+    return {
+        "payers": {str(p.user_id): from_minor(p.amount_minor) for p in expense.payers.all()},
+        "shares": {str(s.user_id): from_minor(s.amount_minor) for s in expense.shares.all() if s.amount_minor},
+    }
+
+
 def _notify_expense(expense, actor, verb, user_ids, **extra):
     notify(
         user_ids,
@@ -114,12 +122,22 @@ def _notify_expense(expense, actor, verb, user_ids, **extra):
         expense_id=expense.pk,
         title=expense.title,
         amount=from_minor(expense.amount_minor),
+        note=expense.note,
+        **_parts(expense),
         **extra,
     )
 
 
 def _summary(expense):
-    return {"title": expense.title, "amount": from_minor(expense.amount_minor), "method": expense.split_method}
+    return {
+        "title": expense.title,
+        "amount": from_minor(expense.amount_minor),
+        "method": expense.split_method,
+        "category": expense.category,
+        "date": expense.date.isoformat(),
+        "note": expense.note,
+        **_parts(expense),
+    }
 
 
 def _lock_nest(nest_id):
@@ -229,7 +247,14 @@ def record_settlement(nest, actor, data):
         **({"date": data["date"]} if "date" in data else {}),
     )
     record(
-        nest, actor, "settlement.created", settlement.pk, amount=from_minor(amount), from_user=payer, to_user=receiver
+        nest,
+        actor,
+        "settlement.created",
+        settlement.pk,
+        amount=from_minor(amount),
+        from_user=payer,
+        to_user=receiver,
+        note=settlement.note,
     )
     notify(
         [payer, receiver],
@@ -246,7 +271,15 @@ def record_settlement(nest, actor, data):
 
 @transaction.atomic
 def delete_settlement(settlement, actor):
-    record(settlement.nest, actor, "settlement.deleted", settlement.pk, amount=from_minor(settlement.amount_minor))
+    record(
+        settlement.nest,
+        actor,
+        "settlement.deleted",
+        settlement.pk,
+        amount=from_minor(settlement.amount_minor),
+        from_user=settlement.from_user_id,
+        to_user=settlement.to_user_id,
+    )
     nest_id = settlement.nest_id
     settlement.delete()
     balances.invalidate(nest_id)

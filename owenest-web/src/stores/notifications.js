@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
+import { watch } from 'vue'
 import { api } from '../lib/api'
+import { changed, syncTick } from '../lib/sync'
 
 let timer = null
 
@@ -8,7 +10,10 @@ export const useNotifications = defineStore('notifications', {
   actions: {
     async refresh() {
       try {
-        this.unread = (await api('/notifications/unread/')).count
+        const count = (await api('/notifications/unread/')).count
+        // New notification means someone changed shared data.
+        if (count > this.unread && timer) changed({ broadcast: false })
+        this.unread = count
       } catch {
         /* keep last value */
       }
@@ -19,6 +24,7 @@ export const useNotifications = defineStore('notifications', {
       this.refresh()
       timer = setInterval(() => document.visibilityState === 'visible' && this.refresh(), 60_000)
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.refresh())
+      watch(syncTick, () => this.refresh())
     },
     stop() {
       clearInterval(timer)

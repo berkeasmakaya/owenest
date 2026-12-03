@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ArrowDownToLine, ArrowUpFromLine, Flag, PiggyBank, Plus } from '@lucide/vue'
 import { api, errorText } from '../lib/api'
+import { onSync } from '../lib/sync'
 import { formatDate, formatMoney } from '../lib/format'
 import { formatQuantity, kindMap, unitOf } from '../lib/savings'
 import { useBreakpoint } from '../composables/useBreakpoint'
@@ -57,6 +58,7 @@ const openGoal = (goal = null) => (goalForm.value = { open: true, goal })
 const deadlineText = (d) => formatDate(d, { month: 'long', year: 'numeric' })
 
 onMounted(load)
+onSync(load)
 </script>
 
 <template>
@@ -212,8 +214,8 @@ onMounted(load)
     </template>
   </div>
 
-  <CashMoveComposer v-model:open="cashForm.open" :direction="cashForm.direction" :cash="data?.cash ?? '0'" @saved="load" />
-  <TradeComposer v-model:open="trade.open" :asset="trade.asset" :side="trade.side" :cash="data?.cash ?? '0'" @saved="load" />
-  <AssetDetail v-model:open="detail.open" :asset="detailAsset" @buy="buy" @sell="sell" @changed="load" />
-  <GoalEditor v-model:open="goalForm.open" :goal="goalForm.goal" @saved="load" />
+  <CashMoveComposer v-model:open="cashForm.open" :direction="cashForm.direction" :cash="data?.cash ?? '0'" />
+  <TradeComposer v-model:open="trade.open" :asset="trade.asset" :side="trade.side" :cash="data?.cash ?? '0'" />
+  <AssetDetail v-model:open="detail.open" :asset="detailAsset" @buy="buy" @sell="sell" />
+  <GoalEditor v-model:open="goalForm.open" :goal="goalForm.goal" />
 </template>

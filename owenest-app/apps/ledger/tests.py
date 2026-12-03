@@ -283,3 +283,62 @@ class SavingsInWalletTests(TestCase):
         self.assertEqual(data["savings"], {"moved": "7500.00", "target": "15000.00"})
         tr = data["currencies"][0]
         self.assertEqual((tr["net"], tr["budget"], tr["categories"]), ("0.00", "40000.00", []))
+
+
+class CashFlowTests(DebtTests):
+    """Wallet shows real money: a share someone else paid moves no cash until settled."""
+
+    def month(self, user=None):
+        data = client_for(user or self.berk).get("/api/v1/ledger/month/").json()
+        return data, next(c for c in data["currencies"] if c["currency"] == "TRY")
+
+    def test_share_paid_by_friend_moves_cash_only_when_settled(self):
+        today = timezone.localdate()
+        self.client.post(
+            "/api/v1/ledger/transactions/",
+            {"kind": "income", "amount": "200.00", "category": "salary", "date": today.isoformat()},
+            format="json",
+        )
+        self.expense("Market", "200.00", today.replace(day=1).isoformat())
+        data, tr = self.month()
+        self.assertEqual((tr["cash_net"], tr["group_expense"]), ("200.00", "100.00"))
+        self.assertEqual([m["type"] for m in data["movements"]], ["tx"])
+        self.assertEqual(data["debts"]["totals"]["TRY"]["debt"], "100.00")
+
+        self.pay("100.00")
+        data, tr = self.month()
+        self.assertEqual((tr["cash_in"], tr["cash_out"], tr["cash_net"]), ("200.00", "100.00", "100.00"))
+        settle = next(m for m in data["movements"] if m["type"] == "settlement")
+        self.assertEqual((settle["amount"], settle["person"]), ("-100.00", "berkay"))
+
+        _, theirs = self.month(self.berkay)
+        self.assertEqual(theirs["cash_net"], "-100.00")  # paid 200, got 100 back
+
+    def test_loans_and_savings_move_cash(self):
+        today = timezone.localdate().isoformat()
+        loan = self.client.post(
+            "/api/v1/ledger/loans/", {"direction": "lent", "person": "Ali", "amount": "50.00"}, format="json"
+        ).json()
+        self.client.patch(f"/api/v1/ledger/loans/{loan['id']}/", {"settled_on": today}, format="json")
+        self.client.post("/api/v1/savings/moves/", {"direction": "in", "amount": "30.00", "date": today}, format="json")
+        data, tr = self.month()
+        self.assertEqual((tr["cash_in"], tr["cash_out"]), ("50.00", "80.00"))
+        self.assertEqual(sorted(m["type"] for m in data["movements"]), ["loan", "loan", "saving"])
+
+    def test_wallet_balance_starts_from_opening(self):
+        today = timezone.localdate()
+        self.client.post(
+            "/api/v1/ledger/transactions/",
+            {"kind": "expense", "amount": "40.00", "category": "food", "date": today.isoformat()},
+            format="json",
+        )
+        w = self.client.get("/api/v1/ledger/wallet/?currency=TRY").json()
+        self.assertEqual((w["balance"], w["opening"]), ("-40.00", None))
+        self.assertEqual(len(w["months"]), 12)
+        self.assertEqual((w["months"][-1]["out"], w["months"][-1]["spent"]), ("40.00", "40.00"))
+
+        res = self.client.put("/api/v1/ledger/opening/", {"currency": "TRY", "amount": "1000.00"}, format="json")
+        self.assertEqual(res.status_code, 204)
+        w = self.client.get("/api/v1/ledger/wallet/?currency=TRY").json()
+        self.assertEqual(w["balance"], "960.00")
+        self.assertIsNone(w["months"][0]["balance"])

@@ -8,6 +8,7 @@ const routes = [
   { path: '/nests/:id(\\d+)', component: () => import('./views/NestDetailView.vue'), props: true },
   { path: '/join/:code', component: () => import('./views/JoinView.vue'), props: true, meta: { title: 'Gruba katıl' } },
   { path: '/ledger', component: () => import('./views/LedgerView.vue'), meta: { title: 'Cüzdan' } },
+  { path: '/ledger/genel', component: () => import('./views/WalletOverviewView.vue'), meta: { title: 'Genel durum' } },
   { path: '/birikim', component: () => import('./views/SavingsView.vue'), meta: { title: 'Birikim' } },
   { path: '/notifications', component: () => import('./views/NotificationsView.vue'), meta: { title: 'Bildirimler' } },
   { path: '/profile', component: () => import('./views/ProfileView.vue'), meta: { title: 'Profil' } },
