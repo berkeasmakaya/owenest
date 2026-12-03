@@ -185,3 +185,80 @@ class PlanTests(TestCase):
         self.plan(count=3)
         self.client.delete(f"/api/v1/ledger/plans/{Plan.objects.get().pk}/")
         self.assertEqual(Transaction.objects.count(), 1)
+
+
+class DebtTests(TestCase):
+    def setUp(self):
+        self.berk, self.berkay = make_user("berk"), make_user("berkay")
+        self.nest = make_nest(self.berkay, self.berk)
+        self.client = client_for(self.berk)
+
+    def expense(self, title, amount, date):
+        body = {
+            "title": title,
+            "amount": amount,
+            "date": date,
+            "payers": [{"user": self.berkay.id}],
+            "split": {"method": "equal", "participants": [self.berk.id, self.berkay.id]},
+        }
+        res = client_for(self.berkay).post(f"/api/v1/nests/{self.nest.id}/expenses/", body, format="json")
+        self.assertEqual(res.status_code, 201, res.content)
+
+    def pay(self, amount, by=None):
+        body = {"from_user": self.berk.id, "to_user": self.berkay.id, "amount": amount}
+        res = client_for(by or self.berk).post(f"/api/v1/nests/{self.nest.id}/settlements/", body, format="json")
+        self.assertEqual(res.status_code, 201, res.content)
+
+    def debts(self, user=None, **q):
+        query = "&".join(f"{k}={v}" for k, v in q.items())
+        return client_for(user or self.berk).get(f"/api/v1/ledger/debts/?{query}").json()
+
+    def test_rent_is_a_debt_until_paid(self):
+        self.expense("Kira", "16000.00", "2026-11-01")
+        mine = self.debts()["items"]
+        self.assertEqual(
+            [(i["kind"], i["title"], i["amount"], i["people"]) for i in mine], [("debt", "Kira", "8000.00", ["berkay"])]
+        )
+        theirs = self.debts(self.berkay)["items"]
+        self.assertEqual([(i["kind"], i["amount"], i["people"]) for i in theirs], [("credit", "8000.00", ["berk"])])
+        self.pay("8000.00", by=self.berkay)  # the receiver can mark it paid
+        self.assertEqual(self.debts()["items"], [])
+        self.assertEqual(self.debts(self.berkay)["items"], [])
+
+    def test_payments_clear_the_oldest_items_first(self):
+        self.expense("Kira", "16000.00", "2026-10-01")
+        self.expense("Kira", "16000.00", "2026-11-01")
+        self.expense("Market", "300.00", "2026-11-05")
+        self.pay("10000.00")
+        items = self.debts()["items"]
+        self.assertEqual([(i["date"], i["amount"], i["full"]) for i in items], [
+            ("2026-11-05", "150.00", "150.00"),
+            ("2026-11-01", "6000.00", "8000.00"),
+        ])  # fmt: skip
+        self.assertEqual(self.debts()["totals"], {"TRY": {"credit": "0.00", "debt": "6150.00"}})
+
+    def test_nest_filter(self):
+        self.expense("Kira", "16000.00", "2026-11-01")
+        other = make_nest(self.berk, make_user("ali"))
+        self.assertEqual(self.debts(nest=other.id)["items"], [])
+        self.assertEqual(len(self.debts(nest=self.nest.id)["items"]), 1)
+
+    def test_personal_loans(self):
+        body = {"direction": "lent", "person": "Ahmet", "amount": "2000.00", "date": "2026-11-20"}
+        loan = self.client.post("/api/v1/ledger/loans/", body, format="json").json()
+        self.client.post(
+            "/api/v1/ledger/loans/", {**body, "direction": "borrowed", "person": "Can", "amount": "500"}, format="json"
+        )
+        data = self.debts()
+        self.assertEqual(data["totals"]["TRY"], {"credit": "2000.00", "debt": "500.00"})
+        today = timezone.localdate().isoformat()
+        self.client.patch(f"/api/v1/ledger/loans/{loan['id']}/", {"settled_on": today}, format="json")
+        self.assertEqual(self.debts()["totals"]["TRY"], {"credit": "0.00", "debt": "500.00"})
+        self.assertEqual([x["person"] for x in self.client.get("/api/v1/ledger/loans/").json()], ["Ahmet"])
+        self.assertEqual(client_for(make_user("ali")).get(f"/api/v1/ledger/loans/{loan['id']}/").status_code, 404)
+
+    def test_loans_do_not_touch_income_or_expense(self):
+        body = {"direction": "lent", "person": "Ahmet", "amount": "2000.00", "date": "2026-11-20"}
+        self.client.post("/api/v1/ledger/loans/", body, format="json")
+        tr = self.client.get("/api/v1/ledger/overview/?month=2026-11").json()["currencies"]
+        self.assertEqual(tr, [])

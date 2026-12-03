@@ -13,7 +13,8 @@ from apps.expenses.money import to_minor
 from apps.expenses.serializers import MinorAmountField, money_field
 from apps.nests.serializers import CURRENCIES
 
-from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, Budget, Plan, Transaction, add_months
+from .debts import open_debts
+from .models import EXPENSE_CATEGORIES, INCOME_CATEGORIES, Budget, Loan, Plan, Transaction, add_months
 from .selectors import group_shares, month_overview
 from .services import run_due_for, run_plan
 
@@ -173,6 +174,66 @@ class PlanViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         plan = serializer.save()
         run_plan(plan.pk)
+
+
+class LoanSerializer(serializers.ModelSerializer):
+    amount = money_field(write_only=True)
+    currency = serializers.ChoiceField(choices=CURRENCIES, default="TRY")
+    person = serializers.CharField(max_length=80, trim_whitespace=True)
+
+    class Meta:
+        model = Loan
+        fields = ["id", "direction", "person", "amount", "currency", "date", "note", "settled_on", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+    def validate_date(self, value):
+        if value > timezone.localdate():
+            raise ValidationError("İleri tarihli kayıt eklenemez.")
+        return value
+
+    def validate_settled_on(self, value):
+        if value and value > timezone.localdate():
+            raise ValidationError("İleri tarih seçilemez.")
+        return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["amount"] = MinorAmountField().to_representation(instance.amount_minor)
+        return data
+
+    def _with_minor(self, validated):
+        if "amount" in validated:
+            validated["amount_minor"] = to_minor(validated.pop("amount"))
+        return validated
+
+    def create(self, validated_data):
+        return super().create(self._with_minor(validated_data))
+
+    def update(self, instance, validated_data):
+        return super().update(instance, self._with_minor(validated_data))
+
+
+class LoanViewSet(viewsets.ModelViewSet):
+    serializer_class = LoanSerializer
+    lookup_value_converter = "int"
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = Loan.objects.filter(owner=self.request.user).order_by("-date", "-pk")
+        if self.action == "list":
+            qs = qs.filter(settled_on__isnull=False)[:50]  # open ones come from /debts/
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+@extend_schema(responses={200: None})
+@api_view(["GET"])
+def debts(request):
+    raw = request.query_params.get("nest")
+    nest_id = int(raw) if raw and raw.isdigit() else None
+    return Response(open_debts(request.user, nest_id))
 
 
 class BudgetItem(serializers.Serializer):

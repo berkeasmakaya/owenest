@@ -17,6 +17,7 @@ import InvitePanel from '../components/nest/InvitePanel.vue'
 import MembersPanel from '../components/nest/MembersPanel.vue'
 import NestSettingsOverlay from '../components/nest/NestSettingsOverlay.vue'
 import RecurringList from '../components/nest/RecurringList.vue'
+import OpenItems from '../components/nest/OpenItems.vue'
 import SettleOverlay from '../components/nest/SettleOverlay.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
@@ -42,6 +43,7 @@ const category = ref('')
 const tab = ref('expenses')
 const activity = ref(null)
 const recurring = ref(null)
+const openItems = ref(null)
 
 const composer = ref({ open: false, expense: null })
 const detail = ref({ open: false, expense: null })
@@ -85,6 +87,7 @@ async function refresh() {
   await Promise.all([load(), nests.load({ force: true }).catch(() => {})])
   activity.value?.refresh()
   recurring.value?.load()
+  openItems.value?.load()
 }
 
 async function remind(t) {
@@ -169,6 +172,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <div v-if="isDesktop || tab === 'balances'" class="space-y-3">
           <TransferCard v-for="(t, i) in myTransfers" :key="`m${i}`" :transfer="t" :me-id="me" :currency="nest.currency" @settle="openSettle" @remind="remind" />
+          <OpenItems ref="openItems" :nest-id="nest.id" />
           <template v-if="otherTransfers.length">
             <h2 class="px-1 pt-2 text-sm font-medium text-ink-2">Diğer ödemeler</h2>
             <TransferCard v-for="(t, i) in otherTransfers" :key="`o${i}`" :transfer="t" :me-id="me" :currency="nest.currency" />

@@ -121,3 +121,28 @@ class Plan(models.Model):
             return self.amount_minor
         base = self.amount_minor // self.count
         return self.amount_minor - base * (self.count - 1) if index == 0 else base
+
+
+class Loan(models.Model):
+    """Money lent to or borrowed from someone outside any group."""
+
+    class Direction(models.TextChoices):
+        LENT = "lent", "Borç verdim"
+        BORROWED = "borrowed", "Borç aldım"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="loans")
+    direction = models.CharField(max_length=10, choices=Direction.choices)
+    person = models.CharField(max_length=80)
+    amount_minor = models.BigIntegerField()
+    currency = models.CharField(max_length=3, default="TRY")
+    date = models.DateField(default=timezone.localdate)
+    note = models.CharField(max_length=200, blank=True)
+    settled_on = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["owner", "settled_on"])]
+        constraints = [models.CheckConstraint(condition=Q(amount_minor__gt=0), name="loan_amount_positive")]
+
+    def __str__(self):
+        return f"{self.direction} {self.person} {self.amount_minor}"

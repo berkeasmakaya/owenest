@@ -10,7 +10,8 @@ import { useBreakpoint } from '../composables/useBreakpoint'
 import PageHeader from '../components/PageHeader.vue'
 import BudgetEditor from '../components/ledger/BudgetEditor.vue'
 import CategoryBars from '../components/ledger/CategoryBars.vue'
-import GroupBalances from '../components/ledger/GroupBalances.vue'
+import DebtsPanel from '../components/ledger/DebtsPanel.vue'
+import LoanComposer from '../components/ledger/LoanComposer.vue'
 import PlanList from '../components/ledger/PlanList.vue'
 import SpendingLine from '../components/ledger/SpendingLine.vue'
 import TransactionComposer from '../components/ledger/TransactionComposer.vue'
@@ -39,6 +40,9 @@ const tab = ref('list')
 const composer = ref({ open: false, transaction: null })
 const showBudget = ref(false)
 const plans = ref(null)
+const debts = ref(null)
+const debtsPanel = ref(null)
+const loanComposer = ref({ open: false, loan: null })
 
 const monthLabel = computed(() => new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(new Date(`${month.value}-01`)))
 const current = computed(() => overview.value?.currencies.find((c) => c.currency === currency.value) ?? null)
@@ -83,11 +87,13 @@ async function load() {
   error.value = ''
   const q = `?month=${month.value}`
   try {
-    const [o, page, s] = await Promise.all([
+    const [o, page, s, d] = await Promise.all([
       api(`/ledger/overview/${q}`),
       api(`/ledger/transactions/${q}`),
       api(`/ledger/group-shares/${q}`),
+      api('/ledger/debts/'),
     ])
+    debts.value = d
     overview.value = o
     transactions.value = page.results
     next.value = nextPath(page.next)
@@ -115,6 +121,17 @@ function shareMeta(s) {
   if (s.paid_by_me) return 'sen ödedin'
   if (s.paid_by?.length === 1) return `${s.paid_by[0]} ödedi`
   return 'grup payın'
+}
+// Expense ids whose share is still unpaid.
+const unpaid = computed(() => new Set((debts.value?.items ?? []).filter((i) => i.kind === 'debt' && i.expense_id).map((i) => i.expense_id)))
+const debtTotals = computed(() => debts.value?.totals?.[currency.value] ?? null)
+const openLoan = (loan = null) => (loanComposer.value = { open: true, loan })
+function loanSaved() {
+  load()
+  debtsPanel.value?.refreshSettled()
+}
+function showDebts() {
+  if (!isDesktop.value) tab.value = 'debts'
 }
 function saved() {
   load()
@@ -178,6 +195,17 @@ onMounted(load)
             <div><dt class="text-ink-3">Grup payın</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.group_expense ?? 0) }}</dd></div>
           </dl>
         </div>
+        <button
+          v-if="debtTotals && (Number(debtTotals.credit) || Number(debtTotals.debt))"
+          type="button"
+          class="mt-4 flex w-full cursor-pointer items-center gap-4 border-t border-line pt-3 text-left text-sm"
+          @click="showDebts"
+        >
+          <span class="whitespace-nowrap text-ink-3">Alacak <span class="font-medium text-pos tabular">{{ money(debtTotals.credit) }}</span></span>
+          <span class="whitespace-nowrap text-ink-3">Borç <span class="font-medium text-neg tabular">{{ money(debtTotals.debt) }}</span></span>
+          <span v-if="isDesktop" class="ml-auto text-ink-3">Gelir-giderden ayrı tutulur</span>
+          <ChevronRight v-else class="ml-auto size-4 shrink-0 text-ink-3" aria-hidden="true" />
+        </button>
         <div v-if="meter" class="mt-5">
           <div class="mb-1.5 flex items-center justify-between gap-3 text-sm whitespace-nowrap">
             <span class="flex items-center gap-1.5 text-ink-2">
@@ -206,6 +234,7 @@ onMounted(load)
         label="Görünüm"
         :options="[
           { value: 'list', label: 'Hareketler' },
+          { value: 'debts', label: 'Alacak-borç' },
           { value: 'charts', label: 'Analiz' },
         ]"
       />
@@ -214,7 +243,6 @@ onMounted(load)
         <!-- Movements -->
         <section v-if="isDesktop || tab === 'list'" aria-label="Hareketler">
           <h2 v-if="isDesktop" class="mb-3 text-[15px] font-semibold">Hareketler</h2>
-          <GroupBalances class="mb-4" />
           <PlanList ref="plans" class="mb-4" @changed="load" />
           <div v-if="empty" class="rounded-2xl border border-dashed border-line bg-surface">
             <UiEmpty :icon="WalletMinimal" title="Bu ay hareket yok" text="Maaşını, faturalarını ya da günlük harcamalarını ekle. Gruplardaki payların burada kendiliğinden görünür.">
@@ -249,6 +277,7 @@ onMounted(load)
                       <span class="block truncate font-medium">{{ r.item.title }}</span>
                       <span class="block truncate text-sm text-ink-3">{{ r.item.nest_name }} · {{ shareMeta(r.item) }}</span>
                     </span>
+                    <span v-if="unpaid.has(r.item.expense_id)" class="shrink-0 rounded-full bg-neg-soft px-2 py-0.5 text-xs font-medium text-neg">Ödenmedi</span>
                     <span class="font-semibold tabular">−{{ money(r.item.amount, r.item.currency) }}</span>
                   </RouterLink>
                 </li>
@@ -259,7 +288,13 @@ onMounted(load)
         </section>
 
         <!-- Charts -->
+        <DebtsPanel v-if="!isDesktop && tab === 'debts'" ref="debtsPanel" :data="debts" @add="openLoan()" @edit="openLoan" />
+
         <aside v-if="isDesktop || tab === 'charts'" class="space-y-5 lg:sticky lg:top-6" aria-label="Analiz">
+          <section v-if="isDesktop" class="rounded-2xl border border-line bg-surface p-5 shadow-1">
+            <h2 class="mb-3 text-[15px] font-semibold">Alacak ve borçlar</h2>
+            <DebtsPanel ref="debtsPanel" :data="debts" @add="openLoan()" @edit="openLoan" />
+          </section>
           <section class="rounded-2xl border border-line bg-surface p-5 shadow-1">
             <h2 class="mb-4 text-[15px] font-semibold">Ay içinde harcama</h2>
             <SpendingLine v-if="current" :cumulative="current.cumulative" :month="month" :budget="current.budget" :currency="currency" />
@@ -285,5 +320,6 @@ onMounted(load)
   </button>
 
   <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" @saved="saved" />
+  <LoanComposer v-model:open="loanComposer.open" :loan="loanComposer.loan" :default-currency="currency" @saved="loanSaved" />
   <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" @saved="load" />
 </template>
