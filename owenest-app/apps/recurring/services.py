@@ -16,7 +16,10 @@ MAX_CATCH_UP = 3
 
 
 def _expense_data(recurring, run_date):
-    data = ExpenseInput(data={**recurring.template, "title": recurring.title, "date": run_date.isoformat()})
+    data = ExpenseInput(
+        data={**recurring.template, "title": recurring.title, "date": run_date.isoformat()},
+        context={"today": run_date},
+    )
     data.is_valid(raise_exception=True)
     return data.validated_data
 

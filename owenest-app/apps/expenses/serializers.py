@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -52,6 +53,12 @@ class SplitInput(serializers.Serializer):
         return attrs
 
 
+def not_future(value):
+    if value and value > timezone.localdate():
+        raise serializers.ValidationError("İleri tarihli kayıt eklenemez.")
+    return value
+
+
 class ExpenseInput(serializers.Serializer):
     title = serializers.CharField(max_length=120)
     category = serializers.ChoiceField(choices=Expense.Category.choices, default=Expense.Category.OTHER)
@@ -61,6 +68,12 @@ class ExpenseInput(serializers.Serializer):
     payers = PayerInput(many=True, min_length=1, max_length=50)
     split = SplitInput()
     version = serializers.IntegerField(required=False, min_value=1)
+
+    def validate_date(self, value):
+        # Recurring runs pass their own "today".
+        if value > self.context.get("today", timezone.localdate()):
+            raise serializers.ValidationError("İleri tarihli kayıt eklenemez.")
+        return value
 
     def validate(self, attrs):
         if attrs["split"]["method"] != Expense.Method.ITEMIZED and "amount" not in attrs:
@@ -72,7 +85,7 @@ class SettlementInput(serializers.Serializer):
     from_user = serializers.IntegerField()
     to_user = serializers.IntegerField()
     amount = money_field()
-    date = serializers.DateField(required=False)
+    date = serializers.DateField(required=False, validators=[not_future])
     note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
 
 

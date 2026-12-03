@@ -60,3 +60,13 @@ export function dayWithSuffix(n) {
   const ones = { 1: "'i", 2: "'si", 3: "'ü", 4: "'ü", 5: "'i", 6: "'sı", 7: "'si", 8: "'i", 9: "'u" }
   return `${n}${n % 10 === 0 ? tens[n] : ones[n % 10]}`
 }
+
+// Live input text: "16000,5" -> "16.000,5"; a typed "." becomes the decimal comma.
+export function groupAmount(text, { decimalDot = false } = {}) {
+  let raw = String(text ?? '').replace(/[^\d.,]/g, '')
+  if (decimalDot && !raw.includes(',')) raw = raw.replace(/\.(?=\d{0,2}$)/, ',')
+  raw = raw.replace(/\./g, '')
+  const [int, ...rest] = raw.split(',')
+  const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return rest.length ? `${grouped},${rest.join('').slice(0, 2)}` : grouped
+}

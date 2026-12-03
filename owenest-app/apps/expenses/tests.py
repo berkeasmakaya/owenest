@@ -240,3 +240,25 @@ class ExpenseApiTests(TestCase):
         with CaptureQueriesContext(connection) as large:
             client.get(f"{self.base}/expenses/")
         self.assertEqual(len(small), len(large))
+
+
+class FutureDateTests(TestCase):
+    def test_future_expense_and_settlement_are_rejected(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        ali, berk = make_user("ali"), make_user("berk")
+        nest = make_nest(ali, berk)
+        client = client_for(ali)
+        later = (timezone.localdate() + timedelta(days=3)).isoformat()
+        body = {
+            "title": "Kira",
+            "amount": "100.00",
+            "date": later,
+            "payers": [{"user": ali.id}],
+            "split": {"method": "equal", "participants": [ali.id, berk.id]},
+        }
+        self.assertEqual(client.post(f"/api/v1/nests/{nest.id}/expenses/", body, format="json").status_code, 400)
+        pay = {"from_user": berk.id, "to_user": ali.id, "amount": "50.00", "date": later}
+        self.assertEqual(client.post(f"/api/v1/nests/{nest.id}/settlements/", pay, format="json").status_code, 400)

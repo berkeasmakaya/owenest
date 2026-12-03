@@ -173,6 +173,8 @@ function payload() {
 
 async function save() {
   if (!canSave.value) return
+  // iOS date pickers ignore max.
+  if (form.date > today()) return (error.value = 'İleri tarihli harcama eklenemez.')
   busy.value = true
   error.value = ''
   const base = `/nests/${props.nest.id}/expenses/`

@@ -86,7 +86,7 @@ onMounted(() => nests.load({ force: nests.loaded }).catch(() => {}))
         <div class="grid grid-cols-2 gap-4 p-5"><UiSkeleton class="h-14" /><UiSkeleton class="h-14" /></div>
       </template>
       <div v-else-if="settled" class="flex items-center gap-3 p-5 text-[15px] text-ink-2">
-        <span class="grid size-10 place-items-center rounded-xl bg-pos-soft text-pos"><UsersRound class="size-5" aria-hidden="true" /></span>
+        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-pos-soft text-pos"><UsersRound class="size-5" aria-hidden="true" /></span>
         Tüm gruplarında hesaplar kapalı. Kimseye borcun yok, kimseden alacağın yok.
       </div>
       <div v-else class="divide-y divide-line">
