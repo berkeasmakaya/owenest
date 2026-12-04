@@ -808,7 +808,7 @@ requires-dist = [
     { name = "drf-spectacular", specifier = ">=0.30,<0.31" },
     { name = "google-auth", extras = ["requests"], specifier = ">=2.40,<3" },
     { name = "gunicorn", specifier = ">=27,<28" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.3,<3.4" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<3.4" },
     { name = "redis", specifier = ">=6,<8" },
 ]
 
