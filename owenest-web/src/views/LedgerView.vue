@@ -156,7 +156,7 @@ onSync(load)
       <section aria-label="Ay özeti" class="rounded-2xl border border-line bg-surface p-5 shadow-1 lg:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p class="text-sm text-ink-2"><span class="capitalize">{{ monthLabel }}</span> · giren eksi çıkan</p>
+            <p class="text-sm text-ink-2"><span class="capitalize">{{ monthLabel }}</span></p>
             <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight tabular lg:text-4xl lg:leading-11" :class="cashNet > 0 ? 'text-pos' : cashNet < 0 ? 'text-neg' : ''">
               {{ cashNet > 0 ? '+' : cashNet < 0 ? '−' : '' }}{{ money(Math.abs(cashNet)) }}
             </p>
