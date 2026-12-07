@@ -48,7 +48,7 @@ const loanComposer = ref({ open: false, loan: null })
 const monthLabel = computed(() => new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(new Date(`${month.value}-01`)))
 const current = computed(() => overview.value?.currencies.find((c) => c.currency === currency.value) ?? null)
 const currencyOptions = computed(() => (overview.value?.currencies ?? []).map((c) => ({ value: c.currency, label: c.currency })))
-const cashNet = computed(() => Number(current.value?.cash_net ?? 0))
+const monthNet = computed(() => Number(current.value?.income ?? 0) - Number(current.value?.expense ?? 0))
 const balance = computed(() => Number(current.value?.balance ?? 0))
 const cards = computed(() => overview.value?.cards?.cards ?? [])
 const currencyCards = computed(() => cards.value.filter((c) => c.currency === currency.value))
@@ -178,19 +178,17 @@ onSync(load)
             </RouterLink>
           </div>
           <dl class="grid grid-cols-3 gap-4 text-sm lg:flex lg:gap-8">
-            <div><dt class="text-ink-3">Bu ay giren</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_in ?? 0) }}</dd></div>
-            <div><dt class="text-ink-3">Çıkan</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_out ?? 0) }}</dd></div>
+            <div><dt class="text-ink-3">Gelir</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.income ?? 0) }}</dd></div>
+            <div><dt class="text-ink-3">Gider</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.expense ?? 0) }}</dd></div>
             <div>
               <dt class="text-ink-3">Fark</dt>
-              <dd class="mt-0.5 text-[15px] font-medium tabular" :class="cashNet > 0 ? 'text-pos' : cashNet < 0 && 'text-neg'">{{ cashNet > 0 ? '+' : cashNet < 0 ? '−' : '' }}{{ money(Math.abs(cashNet)) }}</dd>
+              <dd class="mt-0.5 text-[15px] font-medium tabular" :class="monthNet > 0 ? 'text-pos' : monthNet < 0 && 'text-neg'">{{ monthNet > 0 ? '+' : monthNet < 0 ? '−' : '' }}{{ money(Math.abs(monthNet)) }}</dd>
             </div>
           </dl>
         </div>
-        <dl class="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-4 text-sm">
-          <div><dt class="text-ink-3">Gelir</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.income ?? 0) }}</dd></div>
-          <div><dt class="text-ink-3">Kendi giderin</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.own_expense ?? 0) }}</dd></div>
-          <div><dt class="text-ink-3">Grup payın</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.group_expense ?? 0) }}</dd></div>
-        </dl>
+        <p v-if="Number(current?.group_expense)" class="mt-3 text-sm text-ink-3">
+          Giderin {{ money(current.own_expense) }} kendi harcaman, {{ money(current.group_expense) }} grup payın.
+        </p>
         <RouterLink v-if="savings" to="/birikim" class="mt-4 block border-t border-line pt-3 text-sm">
           <span class="flex items-center gap-2">
             <PiggyBank class="size-4 text-ink-3" aria-hidden="true" />
