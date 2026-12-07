@@ -1,16 +1,19 @@
 <script setup>
 import { computed } from 'vue'
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, HandCoins, PiggyBank, UsersRound } from '@lucide/vue'
-import { formatMoney } from '../../lib/format'
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, HandCoins, PiggyBank, UsersRound } from '@lucide/vue'
+import { formatDate, formatMoney } from '../../lib/format'
 import { ledgerCategory } from '../../lib/ledgerCategories'
 import { categoryMap } from '../../lib/categories'
 
 const props = defineProps({ row: { type: Object, required: true } })
-const emit = defineEmits(['edit-tx', 'edit-loan'])
+const emit = defineEmits(['edit-tx', 'edit-loan', 'edit-card'])
 
 const amount = computed(() => Number(props.row.amount))
 const amountText = computed(() => `${amount.value > 0 ? '+' : '−'}${formatMoney(Math.abs(amount.value), props.row.currency)}`)
 const join = (...parts) => parts.filter(Boolean).join(' · ')
+const day = (d) => formatDate(d, { day: 'numeric', month: 'short' })
+// Card purchases are not cash yet; shown muted.
+const cash = computed(() => props.row.cash !== false)
 
 // Title, detail line, icon and target for every movement type.
 const view = computed(() => {
@@ -22,7 +25,7 @@ const view = computed(() => {
       const repeat = t.repeat ? (t.repeat.count ? `Taksit ${t.repeat.seq}/${t.repeat.count}` : 'Her ay') : ''
       return {
         title: t.title || cat?.label,
-        meta: join(t.title && t.title !== cat?.label ? cat?.label : '', repeat, t.note),
+        meta: join(r.card_name ? `${r.card_name} ile, ekstre ${day(r.card_due)}` : '', t.title && t.title !== cat?.label ? cat?.label : '', repeat, t.note),
         icon: cat?.icon,
         tone: t.kind === 'income' ? 'bg-pos-soft text-pos' : 'bg-surface-2 text-ink-2',
         action: () => emit('edit-tx', t),
@@ -58,6 +61,13 @@ const view = computed(() => {
         icon: PiggyBank,
         to: '/birikim',
       }
+    case 'card':
+      return {
+        title: `${r.card_name} ekstresi ödendi`,
+        meta: join(`${day(r.closing)} kesim`, `${r.count} harcama`, r.custom ? '' : 'son ödeme günü'),
+        icon: CreditCard,
+        action: () => emit('edit-card', { id: r.card_id, name: r.card_name, currency: r.currency, closing: r.closing, due: r.due, paid_on: r.date, custom: r.custom, amount: Math.abs(amount.value).toFixed(2), count: r.count }),
+      }
     default:
       return { title: '', meta: '' }
   }
@@ -81,7 +91,7 @@ const view = computed(() => {
       <span class="block truncate font-medium">{{ view.title }}</span>
       <span v-if="view.meta" class="line-clamp-2 block text-sm break-words text-ink-3">{{ view.meta }}</span>
     </span>
-    <span class="font-semibold whitespace-nowrap tabular" :class="amount > 0 && 'text-pos'">{{ amountText }}</span>
+    <span class="font-semibold whitespace-nowrap tabular" :class="!cash ? 'font-medium text-ink-3' : amount > 0 && 'text-pos'" :title="cash ? undefined : 'Kartla; cüzdandan ekstre ödenince düşer'">{{ amountText }}</span>
     <ChevronRight v-if="view.to" class="-mr-1 size-4 shrink-0 text-ink-3" aria-hidden="true" />
   </component>
 </template>

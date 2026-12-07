@@ -1,13 +1,14 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch, useId } from 'vue'
-import { Pencil } from '@lucide/vue'
+import { CreditCard, Pencil, Plus } from '@lucide/vue'
 import { api, errorText } from '../lib/api'
-import { formatDate, formatMoney, parseAmount } from '../lib/format'
+import { dayWithSuffix, formatDate, formatMoney, parseAmount } from '../lib/format'
 import { onSync } from '../lib/sync'
 import { useBreakpoint } from '../composables/useBreakpoint'
 import { toast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
 import BalanceLine from '../components/ledger/BalanceLine.vue'
+import CardEditor from '../components/ledger/CardEditor.vue'
 import CategoryBars from '../components/ledger/CategoryBars.vue'
 import MonthBars from '../components/ledger/MonthBars.vue'
 import UiButton from '../components/ui/UiButton.vue'
@@ -33,8 +34,12 @@ const categories = computed(() => data.value?.categories ?? [])
 const savingsTotal = computed(() => (currency.value === 'TRY' && savings.value ? Number(savings.value.total) : 0))
 const worth = computed(() => {
   if (!data.value) return 0
-  return Number(data.value.balance) + savingsTotal.value + Number(data.value.debts.credit) - Number(data.value.debts.debt)
+  return Number(data.value.balance) + savingsTotal.value + Number(data.value.debts.credit) - Number(data.value.debts.debt) - Number(data.value.card_debt)
 })
+const cardEditor = ref({ open: false, card: null })
+const openCard = (card = null) => (cardEditor.value = { open: true, card })
+const dayLabel = (n) => `ayın ${dayWithSuffix(n)}`
+
 const averages = computed(() => {
   const rows = data.value?.months.filter((m) => Number(m.in) || Number(m.out)) ?? []
   if (!rows.length) return null
@@ -105,7 +110,7 @@ async function saveOpening(remove = false) {
         <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight tabular lg:text-4xl lg:leading-11" :class="worth < 0 && 'text-neg'">
           {{ worth < 0 ? '−' : '' }}{{ money(Math.abs(worth)) }}
         </p>
-        <p class="mt-1 text-sm text-ink-3">Cüzdan + birikim + alacak − borç</p>
+        <p class="mt-1 text-sm text-ink-3">Cüzdan + birikim + alacak − borç{{ data.cards.length ? ' − kart borcu' : '' }}</p>
 
         <dl class="mt-5 divide-y divide-line border-t border-line text-[15px]">
           <div class="flex items-center gap-3 py-3">
@@ -132,6 +137,10 @@ async function saveOpening(remove = false) {
             <dt class="flex-1">Borçların</dt>
             <dd class="font-semibold tabular" :class="Number(data.debts.debt) && 'text-neg'">−{{ money(data.debts.debt) }}</dd>
           </div>
+          <div v-if="data.cards.length" class="flex items-center gap-3 py-3">
+            <dt class="flex-1">Kart borcun</dt>
+            <dd class="font-semibold tabular" :class="Number(data.card_debt) && 'text-neg'">−{{ money(data.card_debt) }}</dd>
+          </div>
         </dl>
         <button
           v-if="!data.opening"
@@ -141,6 +150,28 @@ async function saveOpening(remove = false) {
         >
           <span class="font-medium text-brand">Başlangıç bakiyeni gir.</span> Bugün hesabında ne kadar olduğunu yazarsan cüzdan gerçek paranı gösterir.
         </button>
+      </section>
+
+      <section aria-label="Kredi kartları" class="rounded-2xl border border-line bg-surface p-5 shadow-1 lg:p-6">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-[15px] font-semibold">Kredi kartların</h2>
+            <p class="text-sm text-ink-3">Kartla yaptığın harcama gider olarak hemen sayılır, cüzdanından ekstreyi ödediğinde düşer. Böylece cüzdan bankandaki parayla tutar.</p>
+          </div>
+          <UiButton variant="secondary" size="sm" :icon="Plus" @click="openCard()">Kart ekle</UiButton>
+        </div>
+        <ul v-if="data.cards.length" class="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line">
+          <li v-for="c in data.cards" :key="c.id">
+            <button type="button" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-surface-2" @click="openCard(c)">
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2"><CreditCard class="size-[18px]" aria-hidden="true" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{{ c.name }}</span>
+                <span class="block truncate text-sm text-ink-3">Kesim {{ dayLabel(c.statement_day) }}, son ödeme {{ dayLabel(c.due_day) }}</span>
+              </span>
+              <span class="font-semibold tabular" :class="Number(c.debt) && 'text-neg'">{{ money(c.debt) }}</span>
+            </button>
+          </li>
+        </ul>
       </section>
 
       <div class="grid gap-5 lg:grid-cols-2 lg:gap-6">
@@ -171,6 +202,7 @@ async function saveOpening(remove = false) {
     </template>
   </div>
 
+  <CardEditor v-model:open="cardEditor.open" :card="cardEditor.card" />
   <UiOverlay v-model:open="editing" title="Başlangıç bakiyesi" description="Seçtiğin günün başında hesabında olan para. Sonraki her hareket bunun üstüne eklenir.">
     <form :id="formId" class="space-y-5 pt-1" @submit.prevent="saveOpening()">
       <UiInput v-model="form.amount" label="Tutar" inputmode="decimal" placeholder="0,00" :suffix="currency === 'TRY' ? '₺' : currency" class="text-lg font-semibold" />

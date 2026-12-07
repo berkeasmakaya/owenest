@@ -19,6 +19,7 @@ const props = defineProps({
   transaction: { type: Object, default: null },
   defaultDate: { type: String, required: true },
   defaultCurrency: { type: String, default: 'TRY' },
+  cards: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['saved'])
 
@@ -28,7 +29,16 @@ const kinds = [
 ]
 const currencies = ['TRY', 'EUR', 'USD', 'GBP'].map((c) => ({ value: c, label: c }))
 const counts = [2, 3, 4, 5, 6, 9, 10, 12, 18, 24, 36].map((n) => ({ value: n, label: `${n} taksit` }))
-const blank = () => ({ kind: 'expense', repeat: 'once', title: '', amount: '', count: 6, category: 'grocery', date: props.defaultDate, currency: props.defaultCurrency, note: '' })
+const PAY_KEY = 'owenest.pay-with'
+function lastPay() {
+  try {
+    const v = localStorage.getItem(PAY_KEY)
+    return props.cards.some((c) => String(c.id) === v) ? v : 'cash'
+  } catch {
+    return 'cash'
+  }
+}
+const blank = () => ({ kind: 'expense', repeat: 'once', title: '', amount: '', count: 6, category: 'grocery', date: props.defaultDate, currency: props.defaultCurrency, note: '', pay: lastPay() })
 const form = reactive(blank())
 const error = ref('')
 const busy = ref(false)
@@ -45,6 +55,15 @@ const repeats = computed(() => [
   ...(form.kind === 'expense' ? [{ value: 'installment', label: 'Taksitli' }] : []),
 ])
 const amount = computed(() => parseAmount(form.amount))
+// Pay with: only shown once the user has a card.
+const payOptions = computed(() => [{ value: 'cash', label: 'Nakit' }, ...props.cards.map((c) => ({ value: String(c.id), label: c.name }))])
+const showPay = computed(() => form.kind === 'expense' && props.cards.length > 0)
+const payCard = computed(() => (showPay.value && form.pay !== 'cash' ? props.cards.find((c) => String(c.id) === form.pay) : null))
+const payHint = computed(() => {
+  const c = payCard.value
+  if (!c) return ''
+  return `Gider olarak harcama gününde sayılır. Cüzdanından ${c.name} ekstresi ödenince düşer.`
+})
 const installment = computed(() => form.repeat === 'installment')
 const perMonth = computed(() => (amount.value && installment.value ? (Math.floor((Number(amount.value) * 100) / form.count) / 100).toFixed(2) : null))
 const day = computed(() => Number(form.date?.slice(8, 10)) || 1)
@@ -63,7 +82,7 @@ watch(open, (v) => {
   Object.assign(
     form,
     blank(),
-    t && { kind: t.kind, title: t.title, amount: t.amount.replace('.', ','), category: t.category, date: t.date, currency: t.currency, note: t.note },
+    t && { kind: t.kind, title: t.title, amount: t.amount.replace('.', ','), category: t.category, date: t.date, currency: t.currency, note: t.note, pay: t.card ? String(t.card) : 'cash' },
   )
 })
 watch(
@@ -74,12 +93,24 @@ watch(
   },
 )
 
+// A card fixes the currency.
+watch(payCard, (c) => c && (form.currency = c.currency))
+
 async function save() {
   if (!amount.value) return (error.value = 'Geçerli bir tutar gir, örn. 250,00')
   if (form.date > maxDate.value) return (error.value = form.repeat === 'once' ? 'İleri tarihli kayıt eklenemez.' : 'Başlangıç en fazla bir yıl sonra olabilir.')
+  const card = payCard.value
+  if (card && card.currency !== form.currency) return (error.value = `${card.name} kartı ${card.currency} ile çalışıyor.`)
   busy.value = true
   error.value = ''
-  const common = { kind: form.kind, title: form.title.trim(), amount: amount.value, category: form.category, currency: form.currency }
+  const common = { kind: form.kind, title: form.title.trim(), amount: amount.value, category: form.category, currency: form.currency, card: card?.id ?? null }
+  if (showPay.value) {
+    try {
+      localStorage.setItem(PAY_KEY, form.pay)
+    } catch {
+      /* private mode */
+    }
+  }
   try {
     if (editing.value) {
       await api(`/ledger/transactions/${props.transaction.id}/`, { method: 'PUT', body: { ...common, date: form.date, note: form.note.trim() } })
@@ -127,6 +158,11 @@ async function remove() {
           required
         />
         <UiSelect v-model="form.currency" label="Para birimi" :options="currencies" />
+      </div>
+      <div v-if="showPay">
+        <UiSegmented v-if="payOptions.length <= 3" v-model="form.pay" label="Nasıl ödedin?" :options="payOptions" />
+        <UiSelect v-else v-model="form.pay" label="Nasıl ödedin?" :options="payOptions" />
+        <p v-if="payHint" class="mt-1.5 text-sm text-ink-3">{{ payHint }}</p>
       </div>
       <div v-if="!editing" class="space-y-3">
         <UiSegmented v-model="form.repeat" label="Sıklık" :options="repeats" />

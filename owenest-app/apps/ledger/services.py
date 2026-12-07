@@ -22,6 +22,7 @@ def run_plan(plan_id, today=None):
                 amount_minor=plan.share(plan.done),
                 date=plan.next_run,
                 plan=plan,
+                card_id=plan.card_id,
                 seq=plan.done + 1,
             )
             plan.done += 1

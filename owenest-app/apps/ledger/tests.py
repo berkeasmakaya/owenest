@@ -1,11 +1,13 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.test import TestCase
 from django.utils import timezone
 
 from apps.core.testing import client_for, make_nest, make_user
 
-from .models import Plan, Transaction, add_months
+from .cards import closing_for, due_for
+from .cash import daily_flows
+from .models import Card, Plan, Transaction, add_months
 from .services import run_plan
 
 
@@ -342,3 +344,106 @@ class CashFlowTests(DebtTests):
         w = self.client.get("/api/v1/ledger/wallet/?currency=TRY").json()
         self.assertEqual(w["balance"], "960.00")
         self.assertIsNone(w["months"][0]["balance"])
+
+
+class CardTests(TestCase):
+    """Card purchases are spending now, cash only when the statement is paid."""
+
+    def setUp(self):
+        self.user = make_user("berk")
+        self.client = client_for(self.user)
+        res = self.client.post(
+            "/api/v1/ledger/cards/", {"name": "Bonus", "statement_day": 8, "due_day": 18}, format="json"
+        )
+        self.assertEqual(res.status_code, 201, res.content)
+        self.card = Card.objects.get()
+
+    def test_statement_math(self):
+        c = self.card
+        self.assertEqual(closing_for(c, date(2026, 12, 8)), date(2026, 12, 8))
+        self.assertEqual(closing_for(c, date(2026, 12, 9)), date(2027, 1, 8))
+        self.assertEqual(due_for(c, date(2027, 1, 8)), date(2027, 1, 18))
+        late = Card(statement_day=31, due_day=10)
+        self.assertEqual(closing_for(late, date(2027, 2, 14)), date(2027, 2, 28))
+        self.assertEqual(due_for(late, date(2027, 2, 28)), date(2027, 3, 10))
+
+    def test_card_spend_counts_as_expense_but_cash_moves_on_payment(self):
+        today = timezone.localdate()
+        res = self.client.post(
+            "/api/v1/ledger/transactions/",
+            {
+                "kind": "expense",
+                "amount": "300.00",
+                "category": "food",
+                "date": today.isoformat(),
+                "card": self.card.pk,
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, 201, res.content)
+        data = self.client.get("/api/v1/ledger/month/").json()
+        tr = next(c for c in data["currencies"] if c["currency"] == "TRY")
+        self.assertEqual((tr["own_expense"], tr["cash_out"], tr["balance"]), ("300.00", "0.00", "0.00"))
+        row = data["movements"][0]
+        self.assertEqual((row["cash"], row["card_name"]), (False, "Bonus"))
+        card = data["cards"]["cards"][0]
+        self.assertEqual((card["debt"], card["statements"][0]["count"]), ("300.00", 1))
+
+        # Paid early: cash leaves today, debt is gone.
+        closing = card["statements"][0]["closing"]
+        if closing <= today.isoformat():
+            res = self.client.put(
+                f"/api/v1/ledger/cards/{self.card.pk}/paid/",
+                {"closing": closing, "paid_on": today.isoformat()},
+                format="json",
+            )
+            self.assertEqual(res.status_code, 204)
+            data = self.client.get("/api/v1/ledger/month/").json()
+            tr = next(c for c in data["currencies"] if c["currency"] == "TRY")
+            self.assertEqual(
+                (tr["cash_out"], tr["balance"], data["cards"]["totals"]["TRY"]), ("300.00", "-300.00", "0.00")
+            )
+            self.assertIn("card", [m["type"] for m in data["movements"]])
+
+    def test_past_statement_is_paid_on_due_day(self):
+        old = date(2026, 1, 5)
+        Transaction.objects.create(
+            owner=self.user, kind="expense", amount_minor=10000, category="food", date=old, card=self.card
+        )
+        flows = daily_flows(self.user)["TRY"]
+        self.assertEqual(flows, {date(2026, 1, 18): -10000})
+        res = self.client.put(
+            f"/api/v1/ledger/cards/{self.card.pk}/paid/",
+            {"closing": "2026-01-08", "paid_on": "2026-01-10"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 204)
+        self.assertEqual(daily_flows(self.user)["TRY"], {date(2026, 1, 10): -10000})
+        bad = self.client.put(
+            f"/api/v1/ledger/cards/{self.card.pk}/paid/",
+            {"closing": "2026-01-08", "paid_on": "2026-01-07"},
+            format="json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+    def test_card_rules(self):
+        body = {"kind": "income", "amount": "5.00", "category": "salary", "date": "2026-11-01", "card": self.card.pk}
+        self.assertEqual(self.client.post("/api/v1/ledger/transactions/", body, format="json").status_code, 400)
+        body.update(kind="expense", category="food", currency="EUR")
+        self.assertEqual(self.client.post("/api/v1/ledger/transactions/", body, format="json").status_code, 400)
+        other = client_for(make_user("ali"))
+        body.update(currency="TRY")
+        self.assertEqual(other.post("/api/v1/ledger/transactions/", body, format="json").status_code, 400)
+        self.assertEqual(other.get(f"/api/v1/ledger/cards/{self.card.pk}/").status_code, 404)
+
+    def test_installments_on_card_each_join_their_statement(self):
+        res = self.client.post(
+            "/api/v1/ledger/plans/",
+            {"kind": "expense", "category": "tech", "amount": "300.00", "count": 3,
+             "start_date": "2026-01-20", "card": self.card.pk},
+            format="json",
+        )  # fmt: skip
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(Transaction.objects.filter(card=self.card).count(), 3)
+        days = sorted(daily_flows(self.user, until=date(2026, 5, 1))["TRY"])
+        self.assertEqual(days, [date(2026, 2, 18), date(2026, 3, 18), date(2026, 4, 18)])

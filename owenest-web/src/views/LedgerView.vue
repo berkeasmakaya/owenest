@@ -8,12 +8,15 @@ import { onSync } from '../lib/sync'
 import { useBreakpoint } from '../composables/useBreakpoint'
 import PageHeader from '../components/PageHeader.vue'
 import BudgetEditor from '../components/ledger/BudgetEditor.vue'
+import CardEditor from '../components/ledger/CardEditor.vue'
+import CardsPanel from '../components/ledger/CardsPanel.vue'
 import CategoryBars from '../components/ledger/CategoryBars.vue'
 import DebtsPanel from '../components/ledger/DebtsPanel.vue'
 import LoanComposer from '../components/ledger/LoanComposer.vue'
 import MovementRow from '../components/ledger/MovementRow.vue'
 import PlanList from '../components/ledger/PlanList.vue'
 import SpendingLine from '../components/ledger/SpendingLine.vue'
+import StatementSheet from '../components/ledger/StatementSheet.vue'
 import TransactionComposer from '../components/ledger/TransactionComposer.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
@@ -46,6 +49,13 @@ const monthLabel = computed(() => new Intl.DateTimeFormat('tr-TR', { month: 'lon
 const current = computed(() => overview.value?.currencies.find((c) => c.currency === currency.value) ?? null)
 const currencyOptions = computed(() => (overview.value?.currencies ?? []).map((c) => ({ value: c.currency, label: c.currency })))
 const cashNet = computed(() => Number(current.value?.cash_net ?? 0))
+const balance = computed(() => Number(current.value?.balance ?? 0))
+const cards = computed(() => overview.value?.cards?.cards ?? [])
+const currencyCards = computed(() => cards.value.filter((c) => c.currency === currency.value))
+const cardEditor = ref({ open: false, card: null })
+const statement = ref({ open: false, data: null })
+const openCard = (card = null) => (cardEditor.value = { open: true, card })
+const openStatement = (data) => (statement.value = { open: true, data })
 const money = (v, c = currency.value) => formatMoney(v, c)
 const defaultDate = computed(() => (month.value === thisMonth ? new Date().toLocaleDateString('sv-SE') : `${month.value}-01`))
 
@@ -156,14 +166,24 @@ onSync(load)
       <section aria-label="Ay özeti" class="rounded-2xl border border-line bg-surface p-5 shadow-1 lg:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p class="text-sm text-ink-2"><span class="capitalize">{{ monthLabel }}</span></p>
-            <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight tabular lg:text-4xl lg:leading-11" :class="cashNet > 0 ? 'text-pos' : cashNet < 0 ? 'text-neg' : ''">
-              {{ cashNet > 0 ? '+' : cashNet < 0 ? '−' : '' }}{{ money(Math.abs(cashNet)) }}
+            <p class="text-sm text-ink-2">
+              <template v-if="month === thisMonth">Cüzdanında şu an</template>
+              <template v-else><span class="capitalize">{{ monthLabel }}</span> sonunda</template>
             </p>
+            <p class="mt-1 text-[30px] leading-9 font-semibold tracking-tight tabular lg:text-4xl lg:leading-11" :class="balance < 0 && 'text-neg'">
+              {{ balance < 0 ? '−' : '' }}{{ money(Math.abs(balance)) }}
+            </p>
+            <RouterLink v-if="!current?.has_opening" to="/ledger/genel" class="mt-1 inline-block text-sm text-ink-3 underline decoration-line underline-offset-2 hover:text-ink">
+              Sadece kayıtlardan hesaplanıyor. Başlangıç bakiyeni gir.
+            </RouterLink>
           </div>
-          <dl class="grid grid-cols-2 gap-4 text-sm lg:flex lg:gap-8">
-            <div><dt class="text-ink-3">Giren</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_in ?? 0) }}</dd></div>
+          <dl class="grid grid-cols-3 gap-4 text-sm lg:flex lg:gap-8">
+            <div><dt class="text-ink-3">Bu ay giren</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_in ?? 0) }}</dd></div>
             <div><dt class="text-ink-3">Çıkan</dt><dd class="mt-0.5 text-[15px] font-medium tabular">{{ money(current?.cash_out ?? 0) }}</dd></div>
+            <div>
+              <dt class="text-ink-3">Fark</dt>
+              <dd class="mt-0.5 text-[15px] font-medium tabular" :class="cashNet > 0 ? 'text-pos' : cashNet < 0 && 'text-neg'">{{ cashNet > 0 ? '+' : cashNet < 0 ? '−' : '' }}{{ money(Math.abs(cashNet)) }}</dd>
+            </div>
           </dl>
         </div>
         <dl class="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-4 text-sm">
@@ -209,7 +229,7 @@ onSync(load)
         <div class="mb-4 flex items-start justify-between gap-4">
           <div>
             <h2 class="text-[15px] font-semibold">Alacak ve borçların</h2>
-            <p class="text-sm text-ink-3">Şu anki durum; gruplar ve kişisel borçlar.</p>
+            <p class="text-sm text-ink-3">Şu anki durum; gruplar, kişisel borçlar ve kartlar.</p>
           </div>
           <UiButton variant="secondary" size="sm" :icon="Plus" @click="openLoan()">Kişisel</UiButton>
         </div>
@@ -224,6 +244,16 @@ onSync(load)
           </div>
         </dl>
         <DebtsPanel ref="debtsPanel" :data="debts" @edit="openLoan" />
+        <div v-if="currencyCards.length" class="mt-5 border-t border-line pt-4">
+          <div class="mb-1.5 flex items-center justify-between gap-3 px-1">
+            <h3 class="text-sm text-ink-2">Kart borcun</h3>
+            <button type="button" class="cursor-pointer text-sm text-ink-2 underline" @click="openCard()">Kart ekle</button>
+          </div>
+          <CardsPanel :cards="currencyCards" @edit-card="openCard" @open-statement="openStatement" />
+        </div>
+        <button v-else-if="!cards.length" type="button" class="mt-4 cursor-pointer px-1 text-left text-sm text-ink-2 underline" @click="openCard()">
+          Kredi kartı kullanıyorsan ekle
+        </button>
       </section>
 
       <UiSegmented
@@ -250,7 +280,7 @@ onSync(load)
               <h3 class="mb-1.5 px-1 text-sm text-ink-2">{{ formatDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}</h3>
               <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-1">
                 <li v-for="r in d.rows" :key="r.key">
-                  <MovementRow :row="r" @edit-tx="edit" @edit-loan="openLoan" />
+                  <MovementRow :row="r" @edit-tx="edit" @edit-loan="openLoan" @edit-card="openStatement" />
                 </li>
               </ul>
             </section>
@@ -282,7 +312,9 @@ onSync(load)
     <Plus class="size-5" aria-hidden="true" />Kayıt
   </button>
 
-  <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" @saved="saved" />
+  <TransactionComposer v-model:open="composer.open" :transaction="composer.transaction" :default-date="defaultDate" :default-currency="currency" :cards="cards" @saved="saved" />
   <LoanComposer v-model:open="loanComposer.open" :loan="loanComposer.loan" :default-currency="currency" @saved="loanSaved" />
+  <CardEditor v-model:open="cardEditor.open" :card="cardEditor.card" />
+  <StatementSheet v-model:open="statement.open" :statement="statement.data" />
   <BudgetEditor v-model:open="showBudget" :currency="currency" :current="current" :savings-target="overview?.savings?.target ?? null" />
 </template>

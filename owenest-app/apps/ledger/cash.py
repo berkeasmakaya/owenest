@@ -15,6 +15,7 @@ from apps.expenses.models import ExpensePayer, ExpenseShare, Settlement
 from apps.expenses.money import from_minor
 from apps.savings.models import CashMove
 
+from .cards import closing_for, due_for, user_statements
 from .models import Loan, OpeningBalance, Transaction
 
 
@@ -35,7 +36,7 @@ def daily_flows(user, since=None, until=None):
         for currency, day, total in rows:
             out[currency][day] += sign * total
 
-    tx = Transaction.objects.filter(Q(owner=user) & _between("date", since, until))
+    tx = Transaction.objects.filter(Q(owner=user, card__isnull=True) & _between("date", since, until))
     for kind, sign in ((Transaction.Kind.INCOME, 1), (Transaction.Kind.EXPENSE, -1)):
         add(tx.filter(kind=kind).values_list("currency", "date").annotate(t=Sum("amount_minor")).order_by(), sign)
 
@@ -68,6 +69,13 @@ def daily_flows(user, since=None, until=None):
     for direction, sign in ((CashMove.Direction.IN, -1), (CashMove.Direction.OUT, 1)):
         rows = moves.filter(direction=direction).values_list("date").annotate(t=Sum("amount_minor")).order_by()
         add((("TRY", day, total) for day, total in rows), sign)
+
+    # Card purchases leave the pocket when their statement is paid.
+    for rows in user_statements(user).values():
+        for st in rows:
+            day = st["paid_on"]
+            if (since is None or day >= since) and (until is None or day <= until):
+                out[st["card"].currency][day] -= st["amount"]
     return out
 
 
@@ -75,15 +83,29 @@ def month_bounds(year, month):
     return date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
 
 
-def month_movements(user, year, month):
-    """Every cash movement of one month, newest first."""
+def month_movements(user, year, month, today):
+    """Every movement of one month, newest first; card purchases don't count as cash."""
     start, end = month_bounds(year, month)
     rows = []
 
-    for t in Transaction.objects.filter(owner=user, date__range=(start, end)).select_related("plan"):
+    for t in Transaction.objects.filter(owner=user, date__range=(start, end)).select_related("plan", "card"):
         sign = 1 if t.kind == Transaction.Kind.INCOME else -1
-        rows.append({"type": "tx", "key": f"t{t.pk}", "id": t.pk, "date": t.date, "currency": t.currency,
-                     "amount": sign * t.amount_minor, "tx": t})  # fmt: skip
+        row = {"type": "tx", "key": f"t{t.pk}", "id": t.pk, "date": t.date, "currency": t.currency,
+               "amount": sign * t.amount_minor, "tx": t}  # fmt: skip
+        if t.card:
+            c = t.card
+            row.update(cash=False, card_name=c.name, card_due=due_for(c, closing_for(c, t.date)))
+        rows.append(row)
+
+    for card_rows in user_statements(user).values():
+        for st in card_rows:
+            if start <= st["paid_on"] <= min(end, today):
+                c = st["card"]
+                rows.append({
+                    "type": "card", "key": f"c{c.pk}-{st['closing']}", "card_id": c.pk, "card_name": c.name,
+                    "closing": st["closing"], "due": st["due"], "custom": st["custom"], "count": st["count"],
+                    "date": st["paid_on"], "currency": c.currency, "amount": -st["amount"],
+                })  # fmt: skip
 
     payers = (
         ExpensePayer.objects.filter(user=user, expense__date__range=(start, end))
@@ -132,8 +154,22 @@ def month_movements(user, year, month):
     rows.sort(key=lambda r: (r["date"], r["key"]), reverse=True)
     totals = defaultdict(lambda: {"in": 0, "out": 0})
     for r in rows:
-        totals[r["currency"]]["in" if r["amount"] > 0 else "out"] += abs(r["amount"])
+        if r.get("cash", True):
+            totals[r["currency"]]["in" if r["amount"] > 0 else "out"] += abs(r["amount"])
     return rows, totals
+
+
+def balances_on(user, day):
+    """{currency: minor} wallet balance at the end of `day`, plus openings."""
+    openings = {o.currency: o for o in OpeningBalance.objects.filter(owner=user)}
+    flows = daily_flows(user, until=day)
+    out = {}
+    for currency in set(flows) | set(openings):
+        o = openings.get(currency)
+        start = o.date if o else None
+        moved = sum(a for d, a in flows.get(currency, {}).items() if start is None or d >= start)
+        out[currency] = (o.amount_minor if o else 0) + moved
+    return out, openings
 
 
 def _month_key(day):

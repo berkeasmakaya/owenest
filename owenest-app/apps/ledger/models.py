@@ -50,6 +50,7 @@ class Transaction(models.Model):
     date = models.DateField(default=timezone.localdate)
     note = models.CharField(max_length=200, blank=True)
     plan = models.ForeignKey("Plan", on_delete=models.SET_NULL, null=True, blank=True, related_name="transactions")
+    card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="transactions")
     seq = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -102,6 +103,7 @@ class Plan(models.Model):
     start_date = models.DateField()
     done = models.PositiveSmallIntegerField(default=0)
     next_run = models.DateField()
+    card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="plans")
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -162,3 +164,38 @@ class OpeningBalance(models.Model):
 
     def __str__(self):
         return f"{self.currency} {self.amount_minor}"
+
+
+class Card(models.Model):
+    """Credit card: spending counts now, cash leaves on the statement's payment."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cards")
+    name = models.CharField(max_length=40)
+    currency = models.CharField(max_length=3, default="TRY")
+    statement_day = models.PositiveSmallIntegerField()  # 1-31, clamped in short months
+    due_day = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=Q(statement_day__range=(1, 31)), name="card_statement_day_valid"),
+            models.CheckConstraint(condition=Q(due_day__range=(1, 31)), name="card_due_day_valid"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class CardPayment(models.Model):
+    """User-set payment day for one statement; default is the due day."""
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="payments")
+    closing = models.DateField()
+    paid_on = models.DateField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["card", "closing"], name="unique_card_statement")]
+
+    def __str__(self):
+        return f"{self.card} {self.closing}"

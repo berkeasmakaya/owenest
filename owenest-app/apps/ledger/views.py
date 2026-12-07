@@ -14,13 +14,16 @@ from apps.expenses.serializers import MinorAmountField, money_field
 from apps.nests.models import Nest
 from apps.nests.serializers import CURRENCIES
 
-from .cash import month_movements, wallet_summary
+from .cards import card_debts, closing_for
+from .cash import balances_on, month_bounds, month_movements, wallet_summary
 from .debts import open_debts
 from .models import (
     EXPENSE_CATEGORIES,
     INCOME_CATEGORIES,
     SAVINGS_BUDGET,
     Budget,
+    Card,
+    CardPayment,
     Loan,
     OpeningBalance,
     Plan,
@@ -41,6 +44,21 @@ def check_category(kind, category):
         raise ValidationError({"category": ["Bu tür için geçerli bir kategori seç."]})
 
 
+def check_card(attrs, instance, user):
+    """Card must be mine, match the currency and only pay expenses."""
+    card = attrs.get("card", instance.card if instance else None)
+    if card is None:
+        return
+    kind = attrs.get("kind") or instance.kind
+    currency = attrs.get("currency") or (instance.currency if instance else "TRY")
+    if card.owner_id != user.pk:
+        raise ValidationError({"card": ["Kart bulunamadı."]})
+    if kind != Transaction.Kind.EXPENSE:
+        raise ValidationError({"card": ["Kartla sadece gider eklenir."]})
+    if card.currency != currency:
+        raise ValidationError({"card": [f"Bu kart {card.currency} ile çalışıyor."]})
+
+
 def parse_month(request):
     raw = request.query_params.get("month", "")
     if not raw:
@@ -55,10 +73,11 @@ def parse_month(request):
 class TransactionSerializer(serializers.ModelSerializer):
     amount = money_field(write_only=True)
     currency = serializers.ChoiceField(choices=CURRENCIES, default="TRY")
+    card = serializers.PrimaryKeyRelatedField(queryset=Card.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = Transaction
-        fields = ["id", "kind", "amount", "currency", "category", "title", "date", "note", "plan", "created_at"]
+        fields = ["id", "kind", "amount", "currency", "category", "title", "date", "note", "plan", "card", "created_at"]
         read_only_fields = ["id", "plan", "created_at"]
 
     def validate_date(self, value):
@@ -71,6 +90,7 @@ class TransactionSerializer(serializers.ModelSerializer):
         category = attrs.get("category") or (self.instance.category if self.instance else "")
         check_category(kind, category)
         attrs["category"] = category
+        check_card(attrs, self.instance, self.context["request"].user)
         return attrs
 
     def to_representation(self, instance):
@@ -115,11 +135,12 @@ class PlanSerializer(serializers.ModelSerializer):
     amount = money_field(write_only=True)
     currency = serializers.ChoiceField(choices=CURRENCIES, default="TRY")
     count = serializers.IntegerField(min_value=2, max_value=60, required=False, allow_null=True)
+    card = serializers.PrimaryKeyRelatedField(queryset=Card.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = Plan
         fields = [
-            "id", "kind", "title", "category", "amount", "currency", "count",
+            "id", "kind", "title", "category", "amount", "currency", "count", "card",
             "start_date", "done", "next_run", "active", "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "done", "next_run", "created_at"]
@@ -144,6 +165,7 @@ class PlanSerializer(serializers.ModelSerializer):
             check_category(attrs["kind"], attrs["category"])
             if attrs.get("count") and attrs["kind"] != Transaction.Kind.EXPENSE:
                 raise ValidationError({"count": ["Taksit yalnızca giderde olur."]})
+            check_card(attrs, None, self.context["request"].user)
         return attrs
 
     def to_representation(self, instance):
@@ -299,7 +321,7 @@ def shares(request):
 def _movement(row):
     out = {k: v for k, v in row.items() if k != "tx"}
     out["amount"] = from_minor(row["amount"])
-    for key in ("date", "loan_date", "settled_on"):
+    for key in ("date", "loan_date", "settled_on", "closing", "due", "card_due"):
         if out.get(key):
             out[key] = out[key].isoformat()
     if "tx" in row:
@@ -312,9 +334,11 @@ def _movement(row):
 def month(request):
     """Everything the wallet's month screen needs, in one round trip."""
     year, mon = parse_month(request)
+    today = timezone.localdate()
     run_due_for(request.user)
     data = month_overview(request.user, year, mon)
-    rows, totals = month_movements(request.user, year, mon)
+    rows, totals = month_movements(request.user, year, mon, today)
+    balances, openings = balances_on(request.user, min(month_bounds(year, mon)[1], today))
     known = {c["currency"] for c in data["currencies"]}
     for currency in totals:
         if currency not in known:
@@ -324,8 +348,11 @@ def month(request):
         c["cash_in"] = from_minor(t["in"])
         c["cash_out"] = from_minor(t["out"])
         c["cash_net"] = from_minor(t["in"] - t["out"])
+        c["balance"] = from_minor(balances.get(c["currency"], 0))
+        c["has_opening"] = c["currency"] in openings
     data["movements"] = [_movement(r) for r in rows]
     data["debts"] = open_debts(request.user)
+    data["cards"] = card_debts(request.user, today)
     return Response(data)
 
 
@@ -345,6 +372,9 @@ def wallet(request):
         raise ValidationError({"currency": ["Geçersiz para birimi."]})
     data = wallet_summary(request.user, currency, timezone.localdate())
     data["debts"] = open_debts(request.user)["totals"].get(currency, {"credit": "0.00", "debt": "0.00"})
+    cards = card_debts(request.user, timezone.localdate())
+    data["cards"] = [c for c in cards["cards"] if c["currency"] == currency]
+    data["card_debt"] = cards["totals"].get(currency, "0.00")
     used = set(Transaction.objects.filter(owner=request.user).values_list("currency", flat=True).distinct())
     used |= set(Nest.objects.filter(memberships__user=request.user).values_list("currency", flat=True).distinct())
     used |= set(Loan.objects.filter(owner=request.user).values_list("currency", flat=True).distinct())
@@ -378,4 +408,68 @@ def opening(request):
             currency=v["currency"],
             defaults={"amount_minor": to_minor(v["amount"]), "date": v.get("date") or timezone.localdate()},
         )
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CardSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(max_length=40, trim_whitespace=True)
+    currency = serializers.ChoiceField(choices=CURRENCIES, default="TRY")
+    statement_day = serializers.IntegerField(min_value=1, max_value=31)
+    due_day = serializers.IntegerField(min_value=1, max_value=31)
+
+    class Meta:
+        model = Card
+        fields = ["id", "name", "currency", "statement_day", "due_day"]
+
+    def validate_currency(self, value):
+        if self.instance and value != self.instance.currency and self.instance.transactions.exists():
+            raise ValidationError("Harcaması olan kartın para birimi değişmez.")
+        return value
+
+    def validate(self, attrs):
+        if attrs.get("statement_day", 0) == attrs.get("due_day", -1):
+            raise ValidationError({"due_day": ["Son ödeme günü kesim gününden farklı olmalı."]})
+        return attrs
+
+
+class CardViewSet(viewsets.ModelViewSet):
+    serializer_class = CardSerializer
+    lookup_value_converter = "int"
+    pagination_class = None
+    http_method_names = ["get", "post", "put", "delete"]
+
+    def get_queryset(self):
+        return Card.objects.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        if Card.objects.filter(owner=self.request.user).count() >= 10:
+            raise ValidationError({"detail": "En fazla 10 kart eklenebilir."})
+        serializer.save(owner=self.request.user)
+
+
+class PaidInput(serializers.Serializer):
+    closing = serializers.DateField()
+    paid_on = serializers.DateField(required=False, allow_null=True)
+
+
+@extend_schema(request=PaidInput, responses={204: None})
+@api_view(["PUT"])
+def card_paid(request, pk):
+    """Set the day a statement was paid; empty means the due day."""
+    card = Card.objects.filter(owner=request.user, pk=pk).first()
+    if card is None:
+        raise ValidationError({"detail": "Kart bulunamadı."})
+    data = PaidInput(data=request.data)
+    data.is_valid(raise_exception=True)
+    closing, paid_on = data.validated_data["closing"], data.validated_data.get("paid_on")
+    if closing_for(card, closing) != closing:
+        raise ValidationError({"closing": ["Geçersiz ekstre tarihi."]})
+    if paid_on is None:
+        CardPayment.objects.filter(card=card, closing=closing).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    if paid_on < closing:
+        raise ValidationError({"paid_on": ["Ödeme, hesap kesiminden önce olamaz."]})
+    if paid_on > timezone.localdate():
+        raise ValidationError({"paid_on": ["İleri tarih seçilemez."]})
+    CardPayment.objects.update_or_create(card=card, closing=closing, defaults={"paid_on": paid_on})
     return Response(status=status.HTTP_204_NO_CONTENT)
