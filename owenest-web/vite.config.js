@@ -14,9 +14,9 @@ export default defineConfig({
       filename: 'sw.js',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'OweNest',
-        short_name: 'OweNest',
-        description: 'Ev ve etkinlik borç takibi, kişisel gelir-gider',
+        name: 'Mizan',
+        short_name: 'Mizan',
+        description: 'Gelir-gider, kart, birikim ve ortak harcama takibi',
         lang: 'tr',
         theme_color: '#f5f5f2',
         background_color: '#f5f5f2',

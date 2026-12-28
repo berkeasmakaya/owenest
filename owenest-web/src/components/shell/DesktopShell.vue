@@ -38,7 +38,7 @@ const linkBase = 'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] trans
     <aside class="sticky top-0 flex h-dvh flex-col border-r border-line bg-surface">
       <RouterLink to="/" class="flex items-center gap-2.5 px-5 pt-6 pb-5">
         <BrandMark :size="30" />
-        <span class="text-[17px] font-semibold tracking-tight text-ink">OweNest</span>
+        <span class="text-[17px] font-semibold tracking-tight text-ink">Mizan</span>
       </RouterLink>
 
       <nav aria-label="Ana menü" class="px-3">

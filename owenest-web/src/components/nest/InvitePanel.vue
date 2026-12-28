@@ -33,7 +33,7 @@ async function copy() {
   }
 }
 function share() {
-  navigator.share({ title: `${props.nest.name} · OweNest`, text: `${props.nest.name} grubuna katıl:`, url: link.value }).catch(() => {})
+  navigator.share({ title: `${props.nest.name} · Mizan`, text: `${props.nest.name} grubuna katıl:`, url: link.value }).catch(() => {})
 }
 async function rotate() {
   const ok = await confirm({

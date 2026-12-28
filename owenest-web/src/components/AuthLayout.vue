@@ -36,7 +36,7 @@ const rows = [
     <section class="flex flex-col px-14 py-10">
       <div class="flex items-center gap-2.5">
         <BrandMark :size="30" />
-        <span class="text-lg font-semibold tracking-tight">OweNest</span>
+        <span class="text-lg font-semibold tracking-tight">Mizan</span>
       </div>
       <div class="my-auto w-full max-w-sm py-10">
         <h1 class="text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-balance text-ink">{{ title }}</h1>
@@ -81,7 +81,7 @@ const rows = [
     <header class="border-b border-line bg-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))]" :class="compact ? 'pb-5' : 'pb-1'">
       <div class="flex items-center gap-2.5">
         <BrandMark :size="30" />
-        <span class="text-[17px] font-semibold tracking-tight">OweNest</span>
+        <span class="text-[17px] font-semibold tracking-tight">Mizan</span>
       </div>
       <template v-if="!compact">
         <div class="mt-7 flex items-baseline justify-between border-b border-ink pb-3">

@@ -17,19 +17,19 @@ const STEPS = {
     { title: 'Safari’de aç', text: 'Bu sayfayı Safari’de açtığından emin ol.' },
     { title: 'Paylaş’a dokun', text: 'Alttaki Paylaş düğmesine (yukarı oklu kare) dokun. Göremiyorsan adres çubuğundaki ••• menüsünü aç.' },
     { title: '“Ana Ekrana Ekle”yi seç', text: 'Listeyi aşağı kaydır. Çıkıyorsa “Web Uygulaması Olarak Aç” açık kalsın.' },
-    { title: '“Ekle”ye dokun', text: 'Sağ üstteki Ekle’ye dokun. OweNest simgesi ana ekrana gelir.' },
+    { title: '“Ekle”ye dokun', text: 'Sağ üstteki Ekle’ye dokun. Mizan simgesi ana ekrana gelir.' },
     { title: 'Simgeden aç', text: 'Uygulamayı artık ana ekrandaki simgeden aç; bildirimler yalnızca orada çalışır.' },
   ],
   android: [
     { title: 'Chrome’da aç', text: 'Bu sayfayı Chrome’da açtığından emin ol.' },
     { title: 'Menüyü aç', text: 'Sağ üstteki ⋮ (üç nokta) menüsüne dokun.' },
     { title: '“Uygulamayı yükle”yi seç', text: 'Bazı telefonlarda adı “Ana ekrana ekle” olarak geçer.' },
-    { title: '“Yükle”ye dokun', text: 'OweNest ana ekrana ve uygulama listesine eklenir.' },
+    { title: '“Yükle”ye dokun', text: 'Mizan ana ekrana ve uygulama listesine eklenir.' },
   ],
   desktop: [
     { title: 'Chrome ya da Edge’de aç', text: 'Mac’te Safari kullanıyorsan menüden Dosya → Dock’a Ekle’yi seç.' },
     { title: 'Yükle simgesine tıkla', text: 'Adres çubuğunun sağındaki ekran ve ok simgesine tıkla ya da menüden “Yükle”yi seç.' },
-    { title: '“Yükle”yi onayla', text: 'OweNest kendi penceresinde açılır, Dock’ta ya da Başlat menüsünde görünür.' },
+    { title: '“Yükle”yi onayla', text: 'Mizan kendi penceresinde açılır, Dock’ta ya da Başlat menüsünde görünür.' },
   ],
 }
 const steps = computed(() => STEPS[platform.value])
@@ -43,7 +43,7 @@ async function install() {
 <template>
   <div v-if="installed" class="flex items-center gap-3 text-[15px]">
     <CircleCheck class="size-5 shrink-0 text-pos" aria-hidden="true" />
-    <p>OweNest bu cihazda uygulama olarak açık.</p>
+    <p>Mizan bu cihazda uygulama olarak açık.</p>
   </div>
   <div v-else class="space-y-5">
     <div v-if="showPrompt" class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 py-3">

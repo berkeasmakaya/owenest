@@ -24,7 +24,7 @@ self.addEventListener('push', (event) => {
   // Open windows refresh their data.
   self.clients.matchAll({ type: 'window' }).then((all) => all.forEach((c) => c.postMessage({ type: 'push' })))
   event.waitUntil(
-    self.registration.showNotification(data.title || 'OweNest', {
+    self.registration.showNotification(data.title || 'Mizan', {
       body: data.body || 'Yeni bir gelişme var',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

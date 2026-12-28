@@ -10,7 +10,7 @@ from .models import Asset, Price
 
 log = logging.getLogger(__name__)
 TIMEOUT = 10
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; OweNest)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; Mizan)"}
 TRUNCGIL = "https://finans.truncgil.com/v3/today.json"
 TCMB = "https://www.tcmb.gov.tr/kurlar/today.xml"
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{}.IS?range=1d&interval=1d"

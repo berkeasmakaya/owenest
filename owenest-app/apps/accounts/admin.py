@@ -6,4 +6,4 @@ from .models import User
 
 @admin.register(User)
 class OweNestUserAdmin(UserAdmin):
-    fieldsets = UserAdmin.fieldsets + (("OweNest", {"fields": ("display_name", "iban", "iban_holder")}),)
+    fieldsets = UserAdmin.fieldsets + (("Mizan", {"fields": ("display_name", "iban", "iban_holder")}),)

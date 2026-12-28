@@ -87,7 +87,7 @@ def _recurring_body(d, cur):
 def push_text(n):
     """Title and body for one notification, written for its recipient."""
     actor = n.actor.label if n.actor_id else "Biri"
-    group = n.nest.name if n.nest_id else "OweNest"
+    group = n.nest.name if n.nest_id else "Mizan"
     cur = n.nest.currency if n.nest_id else "TRY"
     d = n.data
     if n.verb in ("expense.created", "expense.updated", "expense.deleted"):

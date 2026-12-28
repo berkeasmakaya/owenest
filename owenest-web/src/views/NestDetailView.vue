@@ -82,7 +82,7 @@ async function loadMore() {
 async function load() {
   try {
     ;[nest.value, balances.value] = await Promise.all([api(`${base()}/`), api(`${base()}/balances/`), loadExpenses()])
-    document.title = `${nest.value.name} · OweNest`
+    document.title = `${nest.value.name} · Mizan`
     loadError.value = ''
   } catch (err) {
     loadError.value = errorText(err)
@@ -215,7 +215,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <UiEmpty
               :icon="ReceiptText"
               :title="category ? 'Bu kategoride harcama yok' : 'Henüz harcama yok'"
-              :text="category ? 'Başka bir kategori seç.' : 'Kira, fatura, market fişi: ilk harcamayı ekle; kimin ne borçlu olduğunu OweNest hesaplasın.'"
+              :text="category ? 'Başka bir kategori seç.' : 'Kira, fatura, market fişi: ilk harcamayı ekle; kimin ne borçlu olduğunu Mizan hesaplasın.'"
             >
               <UiButton v-if="!category" :icon="Plus" @click="newExpense">Harcama ekle</UiButton>
             </UiEmpty>

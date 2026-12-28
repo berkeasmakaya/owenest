@@ -34,7 +34,7 @@ async function copy(text, what) {
 function share() {
   const t = props.transfer
   navigator
-    .share({ title: 'OweNest ödeme', text: `${t.to.iban_holder || t.to.label}\n${iban.value}\n${formatMoney(t.amount, props.currency)}` })
+    .share({ title: 'Mizan ödeme', text: `${t.to.iban_holder || t.to.label}\n${iban.value}\n${formatMoney(t.amount, props.currency)}` })
     .catch(() => {})
 }
 </script>
