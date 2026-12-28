@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import { House, PiggyBank, User, Wallet } from '@lucide/vue'
+import { PiggyBank, User, UsersRound, Wallet } from '@lucide/vue'
 import { useNotifications } from '../../stores/notifications'
 import { pushConfig } from '../../lib/push'
 
@@ -11,9 +11,9 @@ onMounted(() => {
 })
 
 const tabs = [
-  { to: '/', label: 'Gruplar', icon: House, match: (p) => p === '/' || p.startsWith('/nests') },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet, match: (p) => p.startsWith('/ledger') },
   { to: '/birikim', label: 'Birikim', icon: PiggyBank, match: (p) => p.startsWith('/birikim') },
+  { to: '/gruplar', label: 'Gruplar', icon: UsersRound, match: (p) => p.startsWith('/gruplar') || p.startsWith('/nests') },
   { to: '/profile', label: 'Profil', icon: User, match: (p) => p.startsWith('/profile') },
 ]
 </script>

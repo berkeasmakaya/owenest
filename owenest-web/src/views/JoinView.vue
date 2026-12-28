@@ -27,7 +27,7 @@ onMounted(async () => {
 <template>
   <div class="grid min-h-[70dvh] place-items-center px-4">
     <UiEmpty v-if="error" :icon="Ticket" title="Gruba katılamadın" :text="error">
-      <UiButton to="/">Gruplarıma dön</UiButton>
+      <UiButton to="/gruplar">Gruplarıma dön</UiButton>
     </UiEmpty>
     <p v-else class="text-ink-2" role="status">Gruba katılıyorsun…</p>
   </div>

@@ -67,7 +67,7 @@ async function leave() {
   })
   if (ok) {
     await nests.load({ force: true }).catch(() => {})
-    router.replace('/')
+    router.replace('/gruplar')
   }
 }
 </script>

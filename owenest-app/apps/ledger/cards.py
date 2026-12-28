@@ -100,3 +100,21 @@ def statement_json(s, today):
         "amount": from_minor(s["amount"]),
         "count": s["count"],
     }
+
+
+def card_history(card, today, limit=24):
+    """Statements of one card, newest first, each with its purchases."""
+    rows = list(reversed(statements([card]).get(card.pk, [])))[:limit]
+    if not rows:
+        return []
+    oldest = rows[-1]["closing"]
+    start = date(
+        oldest.year - 1 if oldest.month == 1 else oldest.year, 12 if oldest.month == 1 else oldest.month - 1, 1
+    )
+    by_closing = defaultdict(list)
+    txs = Transaction.objects.filter(card=card, kind=Transaction.Kind.EXPENSE, date__gte=start).select_related("plan")
+    for t in txs.order_by("-date", "-pk"):
+        by_closing[closing_for(card, t.date)].append(t)
+    return [
+        {**statement_json(s, today), "paid": s["paid_on"] <= today, "items": by_closing[s["closing"]]} for s in rows
+    ]

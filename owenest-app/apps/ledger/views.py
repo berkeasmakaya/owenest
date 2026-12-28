@@ -6,7 +6,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import api_view
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 from apps.expenses.money import from_minor, to_minor
@@ -14,7 +14,7 @@ from apps.expenses.serializers import MinorAmountField, money_field
 from apps.nests.models import Nest
 from apps.nests.serializers import CURRENCIES
 
-from .cards import card_debts, closing_for
+from .cards import card_debts, card_history, closing_for, due_for
 from .cash import balances_on, month_bounds, month_movements, wallet_summary
 from .debts import open_debts
 from .models import (
@@ -473,3 +473,25 @@ def card_paid(request, pk):
         raise ValidationError({"paid_on": ["İleri tarih seçilemez."]})
     CardPayment.objects.update_or_create(card=card, closing=closing, defaults={"paid_on": paid_on})
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(responses={200: None})
+@api_view(["GET"])
+def card_detail(request, pk):
+    """One card with its statements and the purchases on each."""
+    card = Card.objects.filter(owner=request.user, pk=pk).first()
+    if card is None:
+        raise NotFound()
+    today = timezone.localdate()
+    history = card_history(card, today)
+    for st in history:
+        st["items"] = [_card_item(card, t) for t in st["items"]]
+    debt = sum(to_minor(st["amount"]) for st in history if not st["paid"])
+    return Response({**CardSerializer(card).data, "debt": from_minor(debt), "statements": history})
+
+
+def _card_item(card, t):
+    return _movement({
+        "type": "tx", "key": f"t{t.pk}", "id": t.pk, "date": t.date, "currency": t.currency, "amount": -t.amount_minor,
+        "tx": t, "cash": False, "card_name": card.name, "card_due": due_for(card, closing_for(card, t.date)),
+    })  # fmt: skip

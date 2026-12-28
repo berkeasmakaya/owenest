@@ -53,7 +53,7 @@ async function remove() {
     await api(`/nests/${props.nest.id}/`, { method: 'DELETE' })
     await nests.load({ force: true })
     toast('Grup silindi')
-    router.replace('/')
+    router.replace('/gruplar')
   } catch (err) {
     toast(errorText(err), { tone: 'error' })
   }

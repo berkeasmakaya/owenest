@@ -5,7 +5,7 @@ import { formatDate, formatMoney } from '../../lib/format'
 import { ledgerCategory } from '../../lib/ledgerCategories'
 import { categoryMap } from '../../lib/categories'
 
-const props = defineProps({ row: { type: Object, required: true } })
+const props = defineProps({ row: { type: Object, required: true }, hideCard: Boolean })
 const emit = defineEmits(['edit-tx', 'edit-loan', 'edit-card'])
 
 const amount = computed(() => Number(props.row.amount))
@@ -25,7 +25,7 @@ const view = computed(() => {
       const repeat = t.repeat ? (t.repeat.count ? `Taksit ${t.repeat.seq}/${t.repeat.count}` : 'Her ay') : ''
       return {
         title: t.title || cat?.label,
-        meta: join(r.card_name ? `${r.card_name} ile, ekstre ${day(r.card_due)}` : '', t.title && t.title !== cat?.label ? cat?.label : '', repeat, t.note),
+        meta: join(r.card_name && !props.hideCard ? `${r.card_name} ile, ekstre ${day(r.card_due)}` : '', t.title && t.title !== cat?.label ? cat?.label : '', repeat, t.note),
         icon: cat?.icon,
         tone: t.kind === 'income' ? 'bg-pos-soft text-pos' : 'bg-surface-2 text-ink-2',
         action: () => emit('edit-tx', t),

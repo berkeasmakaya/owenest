@@ -14,7 +14,7 @@ const asStatement = (c, s) => ({ ...s, id: c.id, name: c.name, currency: c.curre
     <div v-for="c in cards" :key="c.id" class="overflow-hidden rounded-xl border border-line">
       <div class="flex items-center gap-3 bg-surface-2 px-4 py-2.5">
         <CreditCard class="size-4 shrink-0 text-ink-3" aria-hidden="true" />
-        <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ c.name }}</span>
+        <RouterLink :to="`/ledger/kart/${c.id}`" class="min-w-0 flex-1 truncate text-sm font-medium underline decoration-line underline-offset-2 hover:decoration-ink-3">{{ c.name }}</RouterLink>
         <span class="text-sm font-semibold tabular" :class="Number(c.debt) && 'text-neg'">{{ formatMoney(c.debt, c.currency) }}</span>
         <button type="button" class="-my-2 -mr-2 grid size-9 cursor-pointer place-items-center rounded-lg text-ink-3 hover:bg-surface hover:text-ink" :aria-label="`${c.name} kartını düzenle`" @click="emit('edit-card', c)">
           <Pencil class="size-4" aria-hidden="true" />

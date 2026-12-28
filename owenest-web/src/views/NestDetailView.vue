@@ -157,12 +157,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   <div v-if="loadError && !nest" class="grid min-h-[60dvh] place-items-center px-4">
     <UiEmpty :icon="CloudOff" title="Grup açılamadı" :text="loadError">
       <UiButton variant="secondary" @click="load">Tekrar dene</UiButton>
-      <UiButton to="/">Gruplara dön</UiButton>
+      <UiButton to="/gruplar">Gruplara dön</UiButton>
     </UiEmpty>
   </div>
 
   <template v-else-if="nest">
-    <PageHeader :title="nest.name" :subtitle="`${nest.members.length} kişi · ${nest.currency}`" back="/">
+    <PageHeader :title="nest.name" :subtitle="`${nest.members.length} kişi · ${nest.currency}`" back="/gruplar">
       <template #actions>
         <template v-if="isDesktop">
           <UiButton variant="secondary" :icon="UserPlus" @click="showMembers = true">Davet et</UiButton>

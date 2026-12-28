@@ -162,14 +162,14 @@ async function saveOpening(remove = false) {
         </div>
         <ul v-if="data.cards.length" class="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line">
           <li v-for="c in data.cards" :key="c.id">
-            <button type="button" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-surface-2" @click="openCard(c)">
+            <RouterLink :to="`/ledger/kart/${c.id}`" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
               <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2"><CreditCard class="size-[18px]" aria-hidden="true" /></span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{{ c.name }}</span>
                 <span class="block truncate text-sm text-ink-3">Kesim {{ dayLabel(c.statement_day) }}, son ödeme {{ dayLabel(c.due_day) }}</span>
               </span>
               <span class="font-semibold tabular" :class="Number(c.debt) && 'text-neg'">{{ money(c.debt) }}</span>
-            </button>
+            </RouterLink>
           </li>
         </ul>
       </section>

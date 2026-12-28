@@ -20,6 +20,7 @@ const props = defineProps({
   defaultDate: { type: String, required: true },
   defaultCurrency: { type: String, default: 'TRY' },
   cards: { type: Array, default: () => [] },
+  defaultPay: { type: String, default: '' },
 })
 const emit = defineEmits(['saved'])
 
@@ -32,7 +33,7 @@ const counts = [2, 3, 4, 5, 6, 9, 10, 12, 18, 24, 36].map((n) => ({ value: n, la
 const PAY_KEY = 'owenest.pay-with'
 function lastPay() {
   try {
-    const v = localStorage.getItem(PAY_KEY)
+    const v = props.defaultPay || localStorage.getItem(PAY_KEY)
     return props.cards.some((c) => String(c.id) === v) ? v : 'cash'
   } catch {
     return 'cash'

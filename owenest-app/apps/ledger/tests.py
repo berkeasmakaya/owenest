@@ -447,3 +447,16 @@ class CardTests(TestCase):
         self.assertEqual(Transaction.objects.filter(card=self.card).count(), 3)
         days = sorted(daily_flows(self.user, until=date(2026, 5, 1))["TRY"])
         self.assertEqual(days, [date(2026, 2, 18), date(2026, 3, 18), date(2026, 4, 18)])
+
+    def test_card_detail_lists_statements_with_purchases(self):
+        for day, amount in ((date(2026, 1, 5), 10000), (date(2026, 1, 9), 2500), (date(2026, 1, 20), 500)):
+            Transaction.objects.create(
+                owner=self.user, kind="expense", amount_minor=amount, category="food", date=day, card=self.card
+            )
+        data = self.client.get(f"/api/v1/ledger/cards/{self.card.pk}/detail/").json()
+        self.assertEqual([s["closing"] for s in data["statements"]], ["2026-02-08", "2026-01-08"])
+        self.assertEqual([s["amount"] for s in data["statements"]], ["30.00", "100.00"])
+        self.assertEqual(len(data["statements"][0]["items"]), 2)
+        self.assertTrue(all(s["paid"] for s in data["statements"]))
+        other = client_for(make_user("ali"))
+        self.assertEqual(other.get(f"/api/v1/ledger/cards/{self.card.pk}/detail/").status_code, 404)

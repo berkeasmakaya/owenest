@@ -11,6 +11,7 @@ import UiSelect from '../ui/UiSelect.vue'
 
 const open = defineModel('open', { type: Boolean, default: false })
 const props = defineProps({ card: { type: Object, default: null } })
+const emit = defineEmits(['deleted'])
 
 const formId = useId()
 const days = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `${i + 1}` }))
@@ -56,6 +57,7 @@ async function remove() {
     await api(`/ledger/cards/${props.card.id}/`, { method: 'DELETE' })
     open.value = false
     toast('Kart silindi')
+    emit('deleted')
   } catch (err) {
     toast(errorText(err), { tone: 'error' })
   }

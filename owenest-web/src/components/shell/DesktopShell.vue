@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import { House, Moon, PiggyBank, Plus, Sun, SunMoon, Tent, Wallet } from '@lucide/vue'
+import { House, Moon, PiggyBank, Plus, Sun, SunMoon, Tent, UsersRound, Wallet } from '@lucide/vue'
 import { useNotifications } from '../../stores/notifications'
 import { useAuth } from '../../stores/auth'
 import { useNests } from '../../stores/nests'
@@ -20,9 +20,9 @@ onMounted(() => {
 })
 
 const nav = [
-  { to: '/', label: 'Genel bakış', icon: House },
   { to: '/ledger', label: 'Cüzdan', icon: Wallet },
   { to: '/birikim', label: 'Birikim', icon: PiggyBank },
+  { to: '/gruplar', label: 'Gruplar', icon: UsersRound },
 ]
 const themes = { system: SunMoon, light: Sun, dark: Moon }
 const themeLabels = { system: 'Tema: sistem', light: 'Tema: açık', dark: 'Tema: koyu' }
@@ -46,7 +46,7 @@ const linkBase = 'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] trans
           v-for="item in nav"
           :key="item.to"
           :to="item.to"
-          :class="[linkBase, $route.path === item.to ? 'bg-surface-2 font-medium text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink']"
+          :class="[linkBase, $route.path.startsWith(item.to) ? 'bg-surface-2 font-medium text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink']"
         >
           <component :is="item.icon" class="size-[18px]" aria-hidden="true" />{{ item.label }}
         </RouterLink>
@@ -55,7 +55,7 @@ const linkBase = 'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] trans
       <div class="mt-6 flex items-center justify-between px-6 pb-2">
         <h2 class="text-[13px] font-medium text-ink-3">Gruplar</h2>
         <RouterLink
-          :to="{ path: '/', query: { yeni: 'grup' } }"
+          :to="{ path: '/gruplar', query: { yeni: 'grup' } }"
           class="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink"
           aria-label="Yeni grup"
           title="Yeni grup"

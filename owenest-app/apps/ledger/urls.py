@@ -18,5 +18,6 @@ urlpatterns = [
     path("wallet/", views.wallet),
     path("opening/", views.opening),
     path("cards/<int:pk>/paid/", views.card_paid),
+    path("cards/<int:pk>/detail/", views.card_detail),
     *router.urls,
 ]

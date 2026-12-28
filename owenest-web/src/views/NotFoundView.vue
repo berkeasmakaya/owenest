@@ -7,7 +7,7 @@ import UiEmpty from '../components/ui/UiEmpty.vue'
 <template>
   <div class="grid min-h-[70dvh] place-items-center">
     <UiEmpty :icon="MapPinOff" title="Bu sayfa yok" text="Aradığın sayfa taşınmış ya da hiç var olmamış olabilir.">
-      <UiButton to="/">Gruplara dön</UiButton>
+      <UiButton to="/">Ana sayfaya dön</UiButton>
     </UiEmpty>
   </div>
 </template>
