@@ -1,17 +1,11 @@
 <script setup>
-defineProps({ size: { type: Number, default: 32 } })
+defineProps({ height: { type: Number, default: 26 } })
 </script>
 
-<!-- Placeholder mark; swap this file when the final logo arrives. -->
+<!-- Mizan wordmark; the app icon is its "m". -->
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 32 32" aria-hidden="true" class="mark">
-    <rect width="32" height="32" rx="9" class="tile" />
-    <path d="M8 15.5 16 9l8 6.5V23a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" class="glyph" stroke-width="2.2" stroke-linejoin="round" />
-    <path d="M12.5 17.5h7M12.5 20.5h7" class="glyph" stroke-width="2.2" stroke-linecap="round" />
+  <svg :height="height" viewBox="0 -56.16 615.22 176.16" role="img" aria-label="Mizan" class="block w-auto shrink-0 text-ink">
+    <path d="M17 120V51.4a34.4 34.4 0 0 1 68.8 0V120M85.8 51.4a34.4 34.4 0 0 1 68.8 0V120M215.12 0V120M253.34 17H316.86L277.82 103H341.34M376.9 60a43 43 0 1 0 86 0a43 43 0 1 0 -86 0M462.9 0V120M523.42 120V54.4a37.4 37.4 0 0 1 74.8 0V120" fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="miter" />
+    <circle cx="215.12" cy="-35.08" r="21.08" fill="currentColor" />
   </svg>
 </template>
-
-<style scoped>
-.tile { fill: var(--brand); }
-.glyph { stroke: var(--brand-ink); }
-</style>

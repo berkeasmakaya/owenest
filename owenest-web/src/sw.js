@@ -27,7 +27,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title || 'Mizan', {
       body: data.body || 'Yeni bir gelişme var',
       icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      badge: '/badge-96.png',
       tag: data.tag,
       lang: 'tr',
       data: { url },
